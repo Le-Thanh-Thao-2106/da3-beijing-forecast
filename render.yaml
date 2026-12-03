@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: da3-beijing-forecast
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: DA3_AUTH_REQUIRED
+        value: "true"
+      - key: DA3_PUBLIC_ORIGIN
+        sync: false
+      - key: DA3_IDENTITY_SECRET
+        sync: false

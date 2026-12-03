@@ -1,0 +1,160 @@
+import asyncio
+import os
+from contextlib import asynccontextmanager, suppress
+from pathlib import Path
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
+
+from backend.auth import Identity, router as auth_router
+from backend.consumer import Consumer
+from backend.service import ForecastService
+from database.store import Store
+
+ROOT = Path(__file__).resolve().parents[1]
+FRONTEND = ROOT / "frontend"
+SOURCE = "beijing-observation-simulator.onrender.com"
+load_dotenv(ROOT / ".env")
+
+
+def create_app(store=None, service=None, consume=True, identity=None):
+    @asynccontextmanager
+    async def lifespan(app):
+        app.state.store = store if store is not None else Store(
+            os.getenv("DATABASE_URL"), os.getenv("SQLITE_PATH", str(ROOT / "observations.sqlite3")),
+        )
+        app.state.service = service if service is not None else ForecastService(
+            Path(os.getenv("ARTIFACTS_DIR", str(ROOT / "artifacts"))),
+            os.getenv("MODEL_NAME"),
+        )
+        await asyncio.to_thread(app.state.store.initialize)
+        app.state.auth = identity or Identity.from_env(app.state.store, FRONTEND)
+        app.state.consumer = Consumer(
+            app.state.store, app.state.service,
+            os.getenv("OBSERVATION_HTTP_URL", f"https://{SOURCE}").rstrip("/"),
+            os.getenv("OBSERVATION_WS_URL", f"wss://{SOURCE}").rstrip("/"),
+        )
+        task = asyncio.create_task(app.state.consumer.run()) if consume else None
+        try:
+            yield
+        finally:
+            if task:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
+
+    app = FastAPI(title="Beijing Air Quality Forecast", version="1.0.0", lifespan=lifespan)
+    app.mount("/static", StaticFiles(directory=FRONTEND / "assets"), name="static")
+    app.include_router(auth_router)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, error: RequestValidationError):
+        if request.url.path.startswith("/auth/"):
+            return JSONResponse({"detail": "Thông tin đăng nhập không hợp lệ."}, status_code=422,
+                                headers={"Cache-Control": "no-store"})
+        return await request_validation_exception_handler(request, error)
+
+    @app.middleware("http")
+    async def protect_dashboard(request, call_next):
+        auth = request.app.state.auth
+        is_page = request.url.path in {"/", "/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
+        protected = is_page or request.url.path.startswith("/api/")
+        if auth.enabled and protected:
+            if not await run_in_threadpool(auth.user, request):
+                if is_page:
+                    return auth.page("login.html")
+                return JSONResponse({"detail": "Vui lòng đăng nhập qua Identity Center."}, status_code=401,
+                                    headers={"Cache-Control": "no-store"})
+            response = await call_next(request)
+            response.headers["Cache-Control"] = "no-store"
+            return response
+        return await call_next(request)
+
+    def latest(state):
+        session = state.consumer.session
+        return state.store.latest_event(session) if session else None
+
+    def status(state, event, forecasts):
+        return {
+            "consumer_state": state.consumer.state,
+            "consumer_connected": state.consumer.state == "live",
+            "model_loaded": state.service.model is not None,
+            "source_session_id": state.consumer.session,
+            "last_sequence": event["sequence"] if event else None,
+            "source_datetime": event["source_time"] if event else None,
+            "buffer_ready_stations": len(forecasts),
+            "latest_forecast_at": forecasts[0]["origin_time"] if forecasts else None,
+        }
+
+    def current(state):
+        event = latest(state)
+        forecasts = (
+            state.store.forecasts(event["session_id"], event["sequence"], state.service.version)
+            if event else []
+        )
+        return event, forecasts
+
+    @app.get("/", include_in_schema=False)
+    def dashboard():
+        return FileResponse(FRONTEND / "index.html")
+
+    @app.get("/health")
+    @app.get("/api/v1/status")
+    def health(request: Request):
+        state = request.app.state
+        event, forecasts = current(state)
+        return status(state, event, forecasts)
+
+    @app.get("/api/v1/model")
+    def model(request: Request):
+        metadata = request.app.state.service.metadata
+        return {key: value for key, value in metadata.items() if key != "cleaning"}
+
+    @app.get("/api/v1/observations/latest")
+    def observations(request: Request):
+        state = request.app.state
+        event = latest(state)
+        rows = state.store.observations(event["session_id"], event["sequence"]) if event else []
+        return {"count": len(rows), "observations": rows}
+
+    @app.get("/api/v1/forecasts/latest")
+    def forecasts_latest(request: Request):
+        _, forecasts = current(request.app.state)
+        return {"count": len(forecasts), "forecasts": forecasts}
+
+    @app.get("/api/v1/forecasts/{station}")
+    def forecast_station(station: str, request: Request):
+        _, forecasts = current(request.app.state)
+        for row in forecasts:
+            if row["station"].casefold() == station.casefold():
+                return row
+        raise HTTPException(404, "No current forecast for this station")
+
+    @app.get("/api/v1/history/{station}")
+    def history(station: str, request: Request, limit: int = Query(48, ge=1, le=168)):
+        state = request.app.state
+        event = latest(state)
+        rows = state.store.history(
+            event["session_id"], event["cycle"], station, state.service.version, limit,
+        ) if event else []
+        for row in rows:
+            actual = row["actual_for_forecast"]
+            row["absolute_error"] = abs(actual - row["predicted"]) if actual is not None else None
+        return {"station": station, "rows": rows}
+
+    @app.get("/api/v1/dashboard")
+    def snapshot(request: Request):
+        state = request.app.state
+        event, forecasts = current(state)
+        observations = state.store.observations(event["session_id"], event["sequence"]) if event else []
+        return {"status": status(state, event, forecasts), "forecasts": forecasts, "observations": observations}
+
+    return app
+
+
+app = create_app()

@@ -1,0 +1,966 @@
+{
+  "version": "beijing-h1-v1",
+  "selected_model": "stacking",
+  "horizon_hours": 1,
+  "features": [
+    "station",
+    "pm25",
+    "pm10",
+    "so2",
+    "no2",
+    "co",
+    "o3",
+    "temperature",
+    "pressure",
+    "dew_point",
+    "rain",
+    "wind_speed",
+    "hour_sin",
+    "hour_cos",
+    "dow_sin",
+    "dow_cos",
+    "month_sin",
+    "month_cos",
+    "pm25_lag_1",
+    "pm25_lag_2",
+    "pm25_lag_3",
+    "pm25_lag_6",
+    "pm25_lag_12",
+    "pm25_lag_24",
+    "pm25_roll_mean_3",
+    "pm25_roll_std_3",
+    "pm25_roll_mean_6",
+    "pm25_roll_std_6",
+    "pm25_roll_mean_12",
+    "pm25_roll_std_12",
+    "pm25_roll_mean_24",
+    "pm25_roll_std_24"
+  ],
+  "python": "3.14.7",
+  "scikit_learn": "1.9.1",
+  "trees": 36,
+  "ranges": {
+    "train_end_exclusive": "2016-01-01 00:00:00",
+    "validation_end_exclusive": "2016-09-01 00:00:00",
+    "test_end_exclusive": "2017-03-01 00:00:00"
+  },
+  "counts": {
+    "train": 267474,
+    "validation": 65895,
+    "test": 48902
+  },
+  "cleaning": [
+    {
+      "station": "Aotizhongxin",
+      "raw_rows": 35064,
+      "invalid_metadata_or_duplicate": 0,
+      "missing_required_features": 2614,
+      "missing_next_pm25_with_valid_features": 296,
+      "eligible_rows": 32154,
+      "missing_or_invalid_numeric_cells": {
+        "pm25": 925,
+        "pm10": 718,
+        "so2": 935,
+        "no2": 1023,
+        "co": 1776,
+        "o3": 1719,
+        "temperature": 20,
+        "pressure": 20,
+        "dew_point": 20,
+        "rain": 20,
+        "wind_speed": 14
+      }
+    },
+    {
+      "station": "Changping",
+      "raw_rows": 35064,
+      "invalid_metadata_or_duplicate": 0,
+      "missing_required_features": 2126,
+      "missing_next_pm25_with_valid_features": 305,
+      "eligible_rows": 32633,
+      "missing_or_invalid_numeric_cells": {
+        "pm25": 774,
+        "pm10": 582,
+        "so2": 628,
+        "no2": 667,
+        "co": 1521,
+        "o3": 604,
+        "temperature": 53,
+        "pressure": 50,
+        "dew_point": 53,
+        "rain": 51,
+        "wind_speed": 43
+      }
+    },
+    {
+      "station": "Dingling",
+      "raw_rows": 35064,
+      "invalid_metadata_or_duplicate": 0,
+      "missing_required_features": 3667,
+      "missing_next_pm25_with_valid_features": 303,
+      "eligible_rows": 31094,
+      "missing_or_invalid_numeric_cells": {
+        "pm25": 779,
+        "pm10": 656,
+        "so2": 730,
+        "no2": 1234,
+        "co": 2012,
+        "o3": 1214,
+        "temperature": 53,
+        "pressure": 50,
+        "dew_point": 53,
+        "rain": 51,
+        "wind_speed": 43
+      }
+    },
+    {
+      "station": "Dongsi",
+      "raw_rows": 35064,
+      "invalid_metadata_or_duplicate": 0,
+      "missing_required_features": 4779,
+      "missing_next_pm25_with_valid_features": 297,
+      "eligible_rows": 29988,
+      "missing_or_invalid_numeric_cells": {
+        "pm25": 750,
+        "pm10": 553,
+        "so2": 663,
+        "no2": 1601,
+        "co": 3197,
+        "o3": 664,
+        "temperature": 20,
+        "pressure": 20,
+        "dew_point": 20,
+        "rain": 20,
+        "wind_speed": 14
+      }
+    },
+    {
+      "station": "Guanyuan",
+      "raw_rows": 35064,
+      "invalid_metadata_or_duplicate": 0,
+      "missing_required_features": 2865,
+      "missing_next_pm25_with_valid_features": 298,
+      "eligible_rows": 31901,
+      "missing_or_invalid_numeric_cells": {
+        "pm25": 616,
+        "pm10": 429,
+        "so2": 474,
+        "no2": 659,
+        "co": 1753,
+        "o3": 1173,
+        "temperature": 20,
+        "pressure": 20,
+        "dew_point": 20,
+        "rain": 20,
+        "wind_speed": 14
+      }
+    },
+    {
+      "station": "Gucheng",
+      "raw_rows": 35064,
+      "invalid_metadata_or_duplicate": 0,
+      "missing_required_features": 2658,
+      "missing_next_pm25_with_valid_features": 328,
+      "eligible_rows": 32078,
+      "missing_or_invalid_numeric_cells": {
+        "pm25": 646,
+        "pm10": 381,
+        "so2": 507,
+        "no2": 668,
+        "co": 1401,
+        "o3": 729,
+        "temperature": 51,
+        "pressure": 50,
+        "dew_point": 51,
+        "rain": 43,
+        "wind_speed": 42
+      }
+    },
+    {
+      "station": "Huairou",
+      "raw_rows": 35064,
+      "invalid_metadata_or_duplicate": 0,
+      "missing_required_features": 2359,
+      "missing_next_pm25_with_valid_features": 368,
+      "eligible_rows": 32337,
+      "missing_or_invalid_numeric_cells": {
+        "pm25": 953,
+        "pm10": 777,
+        "so2": 980,
+        "no2": 1639,
+        "co": 1422,
+        "o3": 1151,
+        "temperature": 51,
+        "pressure": 53,
+        "dew_point": 53,
+        "rain": 55,
+        "wind_speed": 49
+      }
+    },
+    {
+      "station": "Nongzhanguan",
+      "raw_rows": 35064,
+      "invalid_metadata_or_duplicate": 0,
+      "missing_required_features": 2045,
+      "missing_next_pm25_with_valid_features": 360,
+      "eligible_rows": 32659,
+      "missing_or_invalid_numeric_cells": {
+        "pm25": 628,
+        "pm10": 440,
+        "so2": 446,
+        "no2": 692,
+        "co": 1206,
+        "o3": 506,
+        "temperature": 20,
+        "pressure": 20,
+        "dew_point": 20,
+        "rain": 20,
+        "wind_speed": 14
+      }
+    },
+    {
+      "station": "Shunyi",
+      "raw_rows": 35064,
+      "invalid_metadata_or_duplicate": 0,
+      "missing_required_features": 3525,
+      "missing_next_pm25_with_valid_features": 339,
+      "eligible_rows": 31200,
+      "missing_or_invalid_numeric_cells": {
+        "pm25": 913,
+        "pm10": 548,
+        "so2": 1296,
+        "no2": 1365,
+        "co": 2178,
+        "o3": 1489,
+        "temperature": 51,
+        "pressure": 51,
+        "dew_point": 54,
+        "rain": 51,
+        "wind_speed": 44
+      }
+    },
+    {
+      "station": "Tiantan",
+      "raw_rows": 35064,
+      "invalid_metadata_or_duplicate": 0,
+      "missing_required_features": 2393,
+      "missing_next_pm25_with_valid_features": 437,
+      "eligible_rows": 32234,
+      "missing_or_invalid_numeric_cells": {
+        "pm25": 677,
+        "pm10": 597,
+        "so2": 1118,
+        "no2": 744,
+        "co": 1126,
+        "o3": 843,
+        "temperature": 20,
+        "pressure": 20,
+        "dew_point": 20,
+        "rain": 20,
+        "wind_speed": 14
+      }
+    },
+    {
+      "station": "Wanliu",
+      "raw_rows": 35064,
+      "invalid_metadata_or_duplicate": 0,
+      "missing_required_features": 3334,
+      "missing_next_pm25_with_valid_features": 233,
+      "eligible_rows": 31497,
+      "missing_or_invalid_numeric_cells": {
+        "pm25": 382,
+        "pm10": 284,
+        "so2": 575,
+        "no2": 1070,
+        "co": 1812,
+        "o3": 2107,
+        "temperature": 20,
+        "pressure": 20,
+        "dew_point": 20,
+        "rain": 20,
+        "wind_speed": 14
+      }
+    },
+    {
+      "station": "Wanshouxigong",
+      "raw_rows": 35064,
+      "invalid_metadata_or_duplicate": 0,
+      "missing_required_features": 2197,
+      "missing_next_pm25_with_valid_features": 348,
+      "eligible_rows": 32519,
+      "missing_or_invalid_numeric_cells": {
+        "pm25": 696,
+        "pm10": 484,
+        "so2": 669,
+        "no2": 754,
+        "co": 1297,
+        "o3": 1078,
+        "temperature": 19,
+        "pressure": 19,
+        "dew_point": 19,
+        "rain": 19,
+        "wind_speed": 13
+      }
+    }
+  ],
+  "validation": {
+    "baseline_lag_1": {
+      "overall": {
+        "count": 65895,
+        "mae": 14.148342059336823,
+        "rmse": 27.69858223126184,
+        "r2": 0.8159392633920715
+      },
+      "stations": {
+        "Aotizhongxin": {
+          "count": 5520,
+          "mae": 14.644021739130435,
+          "rmse": 29.122364905363703,
+          "r2": 0.8129439559125677
+        },
+        "Changping": {
+          "count": 5674,
+          "mae": 12.109622841029257,
+          "rmse": 24.792889016566907,
+          "r2": 0.7882229676379808
+        },
+        "Dingling": {
+          "count": 5046,
+          "mae": 12.1175188267935,
+          "rmse": 30.0263822429292,
+          "r2": 0.767027939424462
+        },
+        "Dongsi": {
+          "count": 5331,
+          "mae": 15.413243293941099,
+          "rmse": 29.401808261039758,
+          "r2": 0.8164627307089295
+        },
+        "Guanyuan": {
+          "count": 5541,
+          "mae": 14.103952355170547,
+          "rmse": 25.190392143506227,
+          "r2": 0.8491040753714196
+        },
+        "Gucheng": {
+          "count": 5678,
+          "mae": 14.914230362803805,
+          "rmse": 26.255977698749373,
+          "r2": 0.8338141059213373
+        },
+        "Huairou": {
+          "count": 5572,
+          "mae": 12.132806891600861,
+          "rmse": 23.702912667349736,
+          "r2": 0.8274780273452991
+        },
+        "Nongzhanguan": {
+          "count": 5598,
+          "mae": 14.705073240443015,
+          "rmse": 27.00121403063685,
+          "r2": 0.8296028249081723
+        },
+        "Shunyi": {
+          "count": 5244,
+          "mae": 15.478260869565217,
+          "rmse": 29.665250354008144,
+          "r2": 0.8250356406897954
+        },
+        "Tiantan": {
+          "count": 5531,
+          "mae": 14.473874525402278,
+          "rmse": 27.417148907932415,
+          "r2": 0.8137734415849703
+        },
+        "Wanliu": {
+          "count": 5613,
+          "mae": 14.039907357919116,
+          "rmse": 28.73188939176584,
+          "r2": 0.8046193107668818
+        },
+        "Wanshouxigong": {
+          "count": 5547,
+          "mae": 15.623219758427979,
+          "rmse": 30.558434508269205,
+          "r2": 0.7931654038987712
+        }
+      }
+    },
+    "random_forest": {
+      "overall": {
+        "count": 65895,
+        "mae": 8.544136538916232,
+        "rmse": 17.123729546102457,
+        "r2": 0.929653451239692
+      },
+      "stations": {
+        "Aotizhongxin": {
+          "count": 5520,
+          "mae": 8.556735210857852,
+          "rmse": 17.01605150253675,
+          "r2": 0.9361389507716176
+        },
+        "Changping": {
+          "count": 5674,
+          "mae": 7.7769198977794005,
+          "rmse": 16.50518832492365,
+          "r2": 0.9061432409459995
+        },
+        "Dingling": {
+          "count": 5046,
+          "mae": 7.959189633153243,
+          "rmse": 20.78512859664438,
+          "r2": 0.8883642602398835
+        },
+        "Dongsi": {
+          "count": 5331,
+          "mae": 8.943205979884588,
+          "rmse": 17.221573664313087,
+          "r2": 0.9370317170262368
+        },
+        "Guanyuan": {
+          "count": 5541,
+          "mae": 8.2501247051151,
+          "rmse": 14.305598225713371,
+          "r2": 0.9513346667880886
+        },
+        "Gucheng": {
+          "count": 5678,
+          "mae": 8.945545354659536,
+          "rmse": 15.881706733581945,
+          "r2": 0.9391960052678302
+        },
+        "Huairou": {
+          "count": 5572,
+          "mae": 7.4547386530755535,
+          "rmse": 15.342822159250778,
+          "r2": 0.9277144508341728
+        },
+        "Nongzhanguan": {
+          "count": 5598,
+          "mae": 8.601484619770037,
+          "rmse": 15.29195822127727,
+          "r2": 0.9453459923201255
+        },
+        "Shunyi": {
+          "count": 5244,
+          "mae": 9.124669985802514,
+          "rmse": 18.77531099943974,
+          "r2": 0.9299145551681731
+        },
+        "Tiantan": {
+          "count": 5531,
+          "mae": 8.8086023447598,
+          "rmse": 15.725338919629786,
+          "r2": 0.9387371686640466
+        },
+        "Wanliu": {
+          "count": 5613,
+          "mae": 8.546927620807777,
+          "rmse": 17.457132224907763,
+          "r2": 0.92787280078802
+        },
+        "Wanshouxigong": {
+          "count": 5547,
+          "mae": 9.568854786204295,
+          "rmse": 20.376266553380976,
+          "r2": 0.9080376193427613
+        }
+      }
+    },
+    "voting": {
+      "overall": {
+        "count": 65895,
+        "mae": 8.519487531340294,
+        "rmse": 17.273540761339575,
+        "r2": 0.9284171782468018
+      },
+      "stations": {
+        "Aotizhongxin": {
+          "count": 5520,
+          "mae": 8.58268156370159,
+          "rmse": 17.394973396794068,
+          "r2": 0.9332631037891046
+        },
+        "Changping": {
+          "count": 5674,
+          "mae": 7.76216057167015,
+          "rmse": 16.497242772457486,
+          "r2": 0.9062335839689541
+        },
+        "Dingling": {
+          "count": 5046,
+          "mae": 7.86383292285129,
+          "rmse": 20.61994363767182,
+          "r2": 0.8901316074123953
+        },
+        "Dongsi": {
+          "count": 5331,
+          "mae": 8.969390225077072,
+          "rmse": 17.620223916163336,
+          "r2": 0.9340827577184262
+        },
+        "Guanyuan": {
+          "count": 5541,
+          "mae": 8.270848603683179,
+          "rmse": 14.469500190614783,
+          "r2": 0.950213142633068
+        },
+        "Gucheng": {
+          "count": 5678,
+          "mae": 8.836186228639866,
+          "rmse": 15.70091690833493,
+          "r2": 0.9405724537406334
+        },
+        "Huairou": {
+          "count": 5572,
+          "mae": 7.413131404907128,
+          "rmse": 15.327587079182914,
+          "r2": 0.9278579354351874
+        },
+        "Nongzhanguan": {
+          "count": 5598,
+          "mae": 8.5654720792661,
+          "rmse": 15.336196421202564,
+          "r2": 0.9450293170964145
+        },
+        "Shunyi": {
+          "count": 5244,
+          "mae": 9.10954766811815,
+          "rmse": 19.017584319145453,
+          "r2": 0.9280941447601952
+        },
+        "Tiantan": {
+          "count": 5531,
+          "mae": 8.809897399058316,
+          "rmse": 16.11076302112775,
+          "r2": 0.9356972932070027
+        },
+        "Wanliu": {
+          "count": 5613,
+          "mae": 8.540441588934977,
+          "rmse": 17.946151261175746,
+          "r2": 0.9237752667150185
+        },
+        "Wanshouxigong": {
+          "count": 5547,
+          "mae": 9.515843124606286,
+          "rmse": 20.454802588196273,
+          "r2": 0.9073273538733326
+        }
+      }
+    },
+    "stacking": {
+      "overall": {
+        "count": 65895,
+        "mae": 8.452914407255639,
+        "rmse": 17.049092116980606,
+        "r2": 0.930265355655976
+      },
+      "stations": {
+        "Aotizhongxin": {
+          "count": 5520,
+          "mae": 8.489336182721722,
+          "rmse": 16.86024354901058,
+          "r2": 0.9373030875150554
+        },
+        "Changping": {
+          "count": 5674,
+          "mae": 7.677435189658783,
+          "rmse": 16.420502154133832,
+          "r2": 0.9071039059561264
+        },
+        "Dingling": {
+          "count": 5046,
+          "mae": 7.869769596307852,
+          "rmse": 20.70628205909019,
+          "r2": 0.8892096143141335
+        },
+        "Dongsi": {
+          "count": 5331,
+          "mae": 8.861487609559624,
+          "rmse": 17.22809133234521,
+          "r2": 0.9369840461183315
+        },
+        "Guanyuan": {
+          "count": 5541,
+          "mae": 8.161437280559545,
+          "rmse": 14.2295317486648,
+          "r2": 0.9518508225880536
+        },
+        "Gucheng": {
+          "count": 5678,
+          "mae": 8.829782072517554,
+          "rmse": 15.734173972313775,
+          "r2": 0.9403204329356322
+        },
+        "Huairou": {
+          "count": 5572,
+          "mae": 7.393929190601126,
+          "rmse": 15.286076999633561,
+          "r2": 0.9282481557371396
+        },
+        "Nongzhanguan": {
+          "count": 5598,
+          "mae": 8.480990627590696,
+          "rmse": 15.131948656204244,
+          "r2": 0.9464837682338482
+        },
+        "Shunyi": {
+          "count": 5244,
+          "mae": 9.069009634092229,
+          "rmse": 18.881857644177938,
+          "r2": 0.9291168525888431
+        },
+        "Tiantan": {
+          "count": 5531,
+          "mae": 8.722247213147174,
+          "rmse": 15.674913594587657,
+          "r2": 0.9391294330524851
+        },
+        "Wanliu": {
+          "count": 5613,
+          "mae": 8.432434554667248,
+          "rmse": 17.378982180277145,
+          "r2": 0.9285171365022457
+        },
+        "Wanshouxigong": {
+          "count": 5547,
+          "mae": 9.458259864209381,
+          "rmse": 20.24598576750837,
+          "r2": 0.9092098291430858
+        }
+      }
+    }
+  },
+  "test": {
+    "baseline_lag_1": {
+      "overall": {
+        "count": 48902,
+        "mae": 19.091345957220565,
+        "rmse": 36.471811849544366,
+        "r2": 0.8647639484705835
+      },
+      "stations": {
+        "Aotizhongxin": {
+          "count": 4243,
+          "mae": 19.605939193966535,
+          "rmse": 36.26599950054796,
+          "r2": 0.8680985859651063
+        },
+        "Changping": {
+          "count": 4217,
+          "mae": 17.67844439174769,
+          "rmse": 33.27801274597922,
+          "r2": 0.847716647853054
+        },
+        "Dingling": {
+          "count": 3965,
+          "mae": 14.612105926860025,
+          "rmse": 28.564499700281193,
+          "r2": 0.8664516894016677
+        },
+        "Dongsi": {
+          "count": 4066,
+          "mae": 21.549188391539598,
+          "rmse": 40.708128748296694,
+          "r2": 0.8592334958231156
+        },
+        "Guanyuan": {
+          "count": 4048,
+          "mae": 20.10177865612648,
+          "rmse": 36.891325019035015,
+          "r2": 0.8659341994650213
+        },
+        "Gucheng": {
+          "count": 4056,
+          "mae": 20.07174556213018,
+          "rmse": 39.67925210153636,
+          "r2": 0.8668022573862894
+        },
+        "Huairou": {
+          "count": 4136,
+          "mae": 15.658365570599614,
+          "rmse": 31.809952306849237,
+          "r2": 0.8493621632055497
+        },
+        "Nongzhanguan": {
+          "count": 4092,
+          "mae": 20.245112414467254,
+          "rmse": 37.83122536877739,
+          "r2": 0.8720451866782772
+        },
+        "Shunyi": {
+          "count": 3643,
+          "mae": 21.62530881141916,
+          "rmse": 39.594690305794146,
+          "r2": 0.8490740042003329
+        },
+        "Tiantan": {
+          "count": 4115,
+          "mae": 19.457108140947753,
+          "rmse": 36.03289303283761,
+          "r2": 0.8703812843025875
+        },
+        "Wanliu": {
+          "count": 4199,
+          "mae": 17.904501071683733,
+          "rmse": 34.576342460795104,
+          "r2": 0.8723235274276314
+        },
+        "Wanshouxigong": {
+          "count": 4122,
+          "mae": 20.83794274623969,
+          "rmse": 40.66004432203403,
+          "r2": 0.8627751777108565
+        }
+      }
+    },
+    "random_forest": {
+      "overall": {
+        "count": 48902,
+        "mae": 10.73264443064236,
+        "rmse": 21.006050971151485,
+        "r2": 0.9551392391934089
+      },
+      "stations": {
+        "Aotizhongxin": {
+          "count": 4243,
+          "mae": 10.74661316879361,
+          "rmse": 20.206169859889123,
+          "r2": 0.9590533715322188
+        },
+        "Changping": {
+          "count": 4217,
+          "mae": 10.972640800258626,
+          "rmse": 20.323027296400348,
+          "r2": 0.9432044301109267
+        },
+        "Dingling": {
+          "count": 3965,
+          "mae": 9.274055256258087,
+          "rmse": 18.024017959055836,
+          "r2": 0.9468273411213286
+        },
+        "Dongsi": {
+          "count": 4066,
+          "mae": 11.774576965620197,
+          "rmse": 23.271140281416756,
+          "r2": 0.9539984595719896
+        },
+        "Guanyuan": {
+          "count": 4048,
+          "mae": 11.442671712334946,
+          "rmse": 21.5232185074116,
+          "r2": 0.954366484478228
+        },
+        "Gucheng": {
+          "count": 4056,
+          "mae": 11.07382169656432,
+          "rmse": 22.781021361010627,
+          "r2": 0.9560947664431458
+        },
+        "Huairou": {
+          "count": 4136,
+          "mae": 8.967642035112437,
+          "rmse": 19.699608905533204,
+          "r2": 0.9422272230720407
+        },
+        "Nongzhanguan": {
+          "count": 4092,
+          "mae": 10.965196841317786,
+          "rmse": 21.1819267291037,
+          "r2": 0.9598868531530911
+        },
+        "Shunyi": {
+          "count": 3643,
+          "mae": 11.396252987734158,
+          "rmse": 22.071055423152036,
+          "r2": 0.9531039405361854
+        },
+        "Tiantan": {
+          "count": 4115,
+          "mae": 10.839231824405186,
+          "rmse": 19.752826050683353,
+          "r2": 0.961048164488832
+        },
+        "Wanliu": {
+          "count": 4199,
+          "mae": 10.011314310302282,
+          "rmse": 19.997229319937148,
+          "r2": 0.9572936527153953
+        },
+        "Wanshouxigong": {
+          "count": 4122,
+          "mae": 11.397041916234661,
+          "rmse": 22.75073038358524,
+          "r2": 0.9570376855973024
+        }
+      }
+    },
+    "voting": {
+      "overall": {
+        "count": 48902,
+        "mae": 10.679408971464936,
+        "rmse": 20.973072529616807,
+        "r2": 0.9552799868911035
+      },
+      "stations": {
+        "Aotizhongxin": {
+          "count": 4243,
+          "mae": 10.740684922195136,
+          "rmse": 20.29172898139527,
+          "r2": 0.9587058762147019
+        },
+        "Changping": {
+          "count": 4217,
+          "mae": 10.825844743661612,
+          "rmse": 20.018647982130037,
+          "r2": 0.9448929521139791
+        },
+        "Dingling": {
+          "count": 3965,
+          "mae": 9.129528015159229,
+          "rmse": 17.813969334659554,
+          "r2": 0.9480594486393725
+        },
+        "Dongsi": {
+          "count": 4066,
+          "mae": 11.747300066792118,
+          "rmse": 23.30173196934876,
+          "r2": 0.9538774350127677
+        },
+        "Guanyuan": {
+          "count": 4048,
+          "mae": 11.372331827589926,
+          "rmse": 21.385066610703714,
+          "r2": 0.9549504235126381
+        },
+        "Gucheng": {
+          "count": 4056,
+          "mae": 11.001431302496494,
+          "rmse": 22.579402482350552,
+          "r2": 0.9568684764397278
+        },
+        "Huairou": {
+          "count": 4136,
+          "mae": 8.896207523996674,
+          "rmse": 19.67868969510419,
+          "r2": 0.9423498568960942
+        },
+        "Nongzhanguan": {
+          "count": 4092,
+          "mae": 11.002650898027095,
+          "rmse": 21.385248559023616,
+          "r2": 0.9591130782275933
+        },
+        "Shunyi": {
+          "count": 3643,
+          "mae": 11.251411942526355,
+          "rmse": 21.85524482851744,
+          "r2": 0.954016555396679
+        },
+        "Tiantan": {
+          "count": 4115,
+          "mae": 10.838306178446143,
+          "rmse": 20.006070738204887,
+          "r2": 0.9600429838426486
+        },
+        "Wanliu": {
+          "count": 4199,
+          "mae": 9.93858312457429,
+          "rmse": 19.803943296891127,
+          "r2": 0.9581152312638233
+        },
+        "Wanshouxigong": {
+          "count": 4122,
+          "mae": 11.465512590003996,
+          "rmse": 23.004808299017874,
+          "r2": 0.956072729461654
+        }
+      }
+    },
+    "stacking": {
+      "overall": {
+        "count": 48902,
+        "mae": 10.684747720133899,
+        "rmse": 20.973709688800426,
+        "r2": 0.9552772696736027
+      },
+      "stations": {
+        "Aotizhongxin": {
+          "count": 4243,
+          "mae": 10.653169877448143,
+          "rmse": 20.238239130762608,
+          "r2": 0.9589232953659939
+        },
+        "Changping": {
+          "count": 4217,
+          "mae": 10.926763750255088,
+          "rmse": 20.20013803010624,
+          "r2": 0.9438892162694023
+        },
+        "Dingling": {
+          "count": 3965,
+          "mae": 9.296282756428113,
+          "rmse": 18.181934342794275,
+          "r2": 0.94589152112724
+        },
+        "Dongsi": {
+          "count": 4066,
+          "mae": 11.731248646816766,
+          "rmse": 23.30367136207467,
+          "r2": 0.9538697571723749
+        },
+        "Guanyuan": {
+          "count": 4048,
+          "mae": 11.442700963707873,
+          "rmse": 21.540393698825074,
+          "r2": 0.9542936257578156
+        },
+        "Gucheng": {
+          "count": 4056,
+          "mae": 11.000918325057695,
+          "rmse": 22.56777572529092,
+          "r2": 0.9569128842254133
+        },
+        "Huairou": {
+          "count": 4136,
+          "mae": 8.98579333865376,
+          "rmse": 19.794609071716536,
+          "r2": 0.9416686681048325
+        },
+        "Nongzhanguan": {
+          "count": 4092,
+          "mae": 10.870535489068855,
+          "rmse": 21.26703892931899,
+          "r2": 0.9595638440659315
+        },
+        "Shunyi": {
+          "count": 3643,
+          "mae": 11.296138530462105,
+          "rmse": 21.843673350644863,
+          "r2": 0.9540652352951677
+        },
+        "Tiantan": {
+          "count": 4115,
+          "mae": 10.806473547436678,
+          "rmse": 19.67663121127877,
+          "r2": 0.9613480916564848
+        },
+        "Wanliu": {
+          "count": 4199,
+          "mae": 9.960450787426632,
+          "rmse": 20.0273293926444,
+          "r2": 0.9571649917308273
+        },
+        "Wanshouxigong": {
+          "count": 4122,
+          "mae": 11.313754849565832,
+          "rmse": 22.589574704677087,
+          "r2": 0.9576441803304638
+        }
+      }
+    }
+  }
+}

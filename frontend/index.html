@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122925">
+  <title>Quan trắc PM2.5 Bắc Kinh</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/vendor/chart.umd.min.js" defer></script>
+  <script src="/static/dashboard.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell navigation">
+      <div class="brand"><span class="mark" aria-hidden="true">∿</span> Quan trắc Bắc Kinh</div>
+      <div class="navigation-links"><a href="#stations">Các trạm</a><a href="#evaluation">Mô hình</a><a href="/docs">API ↗</a>
+        <form method="post" action="/auth/logout" id="account" hidden><button type="submit">Đăng xuất</button></form>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <div>
+        <h1>Dự báo PM2.5</h1>
+        <p>Dữ liệu mô phỏng từ 12 trạm • Dự báo trước 1 giờ</p>
+      </div>
+      <div class="source-status">
+        <span class="status" id="status" role="status">Đang kết nối</span>
+        <small id="source-time">Chờ dữ liệu quan trắc</small>
+      </div>
+    </section>
+    <div class="toolbar">
+      <label for="station">Trạm quan trắc</label>
+      <select id="station" disabled><option>Đang tải các trạm…</option></select>
+    </div>
+    <section class="stats" aria-label="Chỉ số của trạm đã chọn">
+      <article class="stat"><h2>PM2.5 quan trắc</h2><strong id="observed">—</strong><span>µg/m³</span><p id="observed-time">Chờ dữ liệu</p></article>
+      <article class="stat forecast"><h2>Dự báo sau 1 giờ</h2><strong id="predicted">—</strong><span>µg/m³</span><p id="forecast-time">Chờ dữ liệu</p></article>
+      <article class="stat"><h2>Sai số tuyệt đối gần nhất</h2><strong id="error">—</strong><span>µg/m³</span><p id="error-time">Chờ quan trắc tại giờ đích</p></article>
+    </section>
+    <section class="panel chart-panel">
+      <div class="section-heading"><div><h2>Quan trắc và dự báo</h2><p>Tối đa 48 giờ mô phỏng gần nhất · giờ Bắc Kinh (UTC+8)</p></div></div>
+      <div class="chart-frame">
+        <p id="chart-empty">Biểu đồ sẽ xuất hiện khi có dữ liệu từ nguồn quan trắc.</p>
+        <canvas id="chart" role="img" aria-label="Đường quan trắc và dự báo PM2.5 theo thời gian"></canvas>
+      </div>
+    </section>
+    <section class="panel" id="stations">
+      <div class="section-heading"><div><h2>Các trạm quan trắc</h2><p>PM2.5 tính bằng µg/m³</p></div></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th scope="col">Trạm</th><th scope="col">Quan trắc</th><th scope="col">Dự báo +1 giờ</th><th scope="col">Giờ đích</th></tr></thead>
+        <tbody id="stations-table"><tr><td colspan="4">Đang chờ dữ liệu quan trắc</td></tr></tbody>
+      </table></div>
+    </section>
+    <section class="panel" id="evaluation">
+      <div class="section-heading"><div><h2>Đánh giá mô hình</h2><p id="model-caption">Đang đọc kết quả huấn luyện</p></div></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th scope="col">Mô hình</th><th scope="col">MAE (µg/m³)</th><th scope="col">RMSE (µg/m³)</th><th scope="col">R²</th></tr></thead>
+        <tbody id="models-table"><tr><td colspan="4">Đang tải kết quả</td></tr></tbody>
+      </table></div>
+    </section>
+    <footer><a href="https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+quality+data">Dữ liệu gốc UCI ↗</a><a href="https://beijing-observation-simulator.onrender.com/docs">Dịch vụ quan trắc ↗</a></footer>
+  </main>
+</body>
+</html>
