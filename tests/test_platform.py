@@ -53,7 +53,12 @@ def test_sql_session_duplicate_match_and_api(tmp_path):
     store = Store(None, tmp_path / "observations.sqlite3")
     service = StubForecast()
     with TestClient(create_app(store, service, consume=False)) as client:
-        assert client.get("/").status_code == 200
+        home = client.get("/")
+        assert home.status_code == 200 and "Bản đồ PM2.5 Bắc Kinh" in home.text
+        map_data = client.get("/static/data/beijing.json").json()
+        assert map_data["boundary"]["type"] == "Polygon"
+        assert len(map_data["stations"]) == 12
+        assert map_data["stations"]["Dongsi"] == [116.417, 39.929]
         assert client.get("/api/v1/dashboard").json()["observations"] == []
         assert service.ingest(store, event(0))
         assert not service.ingest(store, event(0))

@@ -2,8 +2,6 @@
 
 const $ = (id) => document.getElementById(id);
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
-const metric = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const rSquared = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const hour = 3600000;
 const time = new Intl.DateTimeFormat("vi-VN", {
   timeZone: "Asia/Shanghai", day: "2-digit", month: "2-digit", hour: "2-digit",
@@ -16,9 +14,16 @@ let snapshot;
 let chart;
 let refreshing = false;
 let renderId = 0;
+let historyLimit = 24;
+let historyRows = [];
+let preferredStation;
+let highlightedStation;
+let focusStationHeading = false;
+const map = window.mountBeijingMap(openStation);
 
 async function get(url) {
   const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+  if (response.status === 401) location.reload();
   if (!response.ok) throw new Error(response.statusText);
   return response.json();
 }
@@ -51,7 +56,7 @@ function drawChart(rows) {
       { label: "Quan trắc", data: rows.map((row) => ({ x: Date.parse(row.source_time), y: row.observed })),
         borderColor: "#176b59", borderWidth: 2, spanGaps: hour },
       { label: "Dự báo", data: rows.filter((row) => row.target_time).map((row) => ({ x: Date.parse(row.target_time), y: row.predicted })),
-        borderColor: "#9c5135", borderWidth: 2, borderDash: [5, 4], spanGaps: hour },
+        borderColor: "#a45a24", borderWidth: 2, borderDash: [5, 4], spanGaps: hour },
     ],
   };
   if (chart) {
@@ -68,7 +73,14 @@ function drawChart(rows) {
       interaction: { mode: "nearest", axis: "x", intersect: false },
       plugins: {
         legend: { align: "start" },
-        tooltip: { callbacks: { title: (items) => at(items[0]?.parsed.x) } },
+        tooltip: { callbacks: {
+          title: (items) => at(items[0]?.parsed.x),
+          footer(items) {
+            const timestamp = items[0]?.parsed.x;
+            const match = historyRows.find(({ target_time }) => Date.parse(target_time) === timestamp);
+            return Number.isFinite(match?.absolute_error) ? `Sai số tuyệt đối: ${format(match.absolute_error)} µg/m³` : "";
+          },
+        } },
       },
       scales: {
         y: { beginAtZero: true },
@@ -94,24 +106,13 @@ async function renderStation() {
   if (!snapshot) return;
   const id = ++renderId;
   const station = selector.value;
-  const forecasts = new Map(snapshot.forecasts.map((row) => [row.station, row]));
   const observation = snapshot.observations.find((row) => row.station === station);
-  const forecast = forecasts.get(station);
+  const forecast = snapshot.forecasts.find((row) => row.station === station);
+  $("stations-title").textContent = station ? `Trạm ${station}` : "Chi tiết trạm";
   $("observed").textContent = format(observation?.pm25);
   $("predicted").textContent = format(forecast?.predicted);
   $("observed-time").textContent = observation ? at(observation.source_datetime) : "Chờ dữ liệu";
   $("forecast-time").textContent = forecast ? `Giờ đích ${at(forecast.target_time)}` : "Chờ đủ dữ liệu";
-  table($("stations-table"), snapshot.observations.map((row) => {
-    const button = document.createElement("button");
-    button.className = "station-link";
-    button.textContent = row.station;
-    button.addEventListener("click", () => { selector.value = row.station; void renderStation(); });
-    const prediction = forecasts.get(row.station);
-    return [button, format(row.pm25), format(prediction?.predicted), at(prediction?.target_time)];
-  }), "Đang chờ dữ liệu quan trắc");
-  for (const row of $("stations-table").rows) {
-    row.classList.toggle("selected", Boolean(station) && row.cells[0].textContent === station);
-  }
   if (!station) {
     $("error").textContent = "—";
     $("error-time").textContent = "Chờ quan trắc tại giờ đích";
@@ -119,18 +120,70 @@ async function renderStation() {
     return;
   }
   try {
-    const { rows } = await get(`/api/v1/history/${encodeURIComponent(station)}`);
+    const { rows } = await get(`/api/v1/history/${encodeURIComponent(station)}?limit=${historyLimit}`);
     if (id !== renderId) return;
-    const matched = rows.findLast((row) => row.absolute_error !== null);
+    historyRows = rows;
+    $("station-export").disabled = !rows.length;
+    const compared = rows.filter((row) => Number.isFinite(row.absolute_error));
+    const matched = compared.at(-1);
     $("error").textContent = format(matched?.absolute_error);
     $("error-time").textContent = matched ? `Giờ đối chiếu ${at(matched.target_time)}` : "Chờ quan trắc tại giờ đích";
+    table($("matched-rows"), compared.slice(-6).reverse().map((row) => [
+      at(row.target_time), format(row.actual_for_forecast), format(row.predicted), format(row.absolute_error),
+    ]), "Chưa có dự báo đã đối chiếu trong khoảng thời gian này.");
     drawChart(rows);
   } catch {
     if (id !== renderId) return;
     $("error").textContent = "—";
     $("error-time").textContent = "Chưa tải được lịch sử";
+    historyRows = [];
+    $("station-export").disabled = true;
+    table($("matched-rows"), [], "Chưa tải được lịch sử của trạm.");
     drawChart([]);
     $("chart-empty").textContent = "Chưa tải được lịch sử của trạm.";
+  }
+}
+
+function updateOverview(observations) {
+  const known = observations.filter((row) => Number.isFinite(row.pm25));
+  const ranked = [...observations].sort((a, b) =>
+    (b.pm25 ?? -Infinity) - (a.pm25 ?? -Infinity) || a.station.localeCompare(b.station));
+  const highest = ranked.find((row) => Number.isFinite(row.pm25));
+  $("station-count").textContent = `${known.length}/12`;
+  $("average").textContent = format(known.length
+    ? known.reduce((total, row) => total + row.pm25, 0) / known.length : null);
+  $("highest").textContent = highest?.station ?? "—";
+  $("highest-value").textContent = highest ? `${format(highest.pm25)} µg/m³` : "";
+  const list = $("rank-list");
+  if (!ranked.length) return;
+  list.querySelector(".rank-empty")?.remove();
+  const existing = new Map([...list.children].map((row) => [row.dataset.station, row]));
+  const focusStation = list.contains(document.activeElement) ? document.activeElement.dataset.station : null;
+  const ordered = ranked.map((row, index) => {
+    let button = existing.get(row.station);
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "rank-row";
+      button.dataset.station = row.station;
+      for (const className of ["rank-index", "level", "rank-station", "rank-reading"]) {
+        const span = document.createElement("span");
+        span.className = className;
+        button.append(span);
+      }
+      button.addEventListener("click", () => openStation(row.station));
+    }
+    const [position, dot, name, value] = button.children;
+    position.textContent = String(index + 1);
+    dot.className = `level ${window.stationPmLevel(row.pm25)}`;
+    name.textContent = row.station;
+    value.textContent = format(row.pm25);
+    button.classList.toggle("is-selected", row.station === highlightedStation);
+    return button;
+  });
+  if (ordered.some((row, index) => row !== list.children[index]) || ordered.length !== list.children.length) {
+    list.replaceChildren(...ordered);
+    if (focusStation) ordered.find((item) => item.dataset.station === focusStation)?.focus({ preventScroll: true });
   }
 }
 
@@ -144,10 +197,11 @@ async function update() {
     if (names.join("|") !== [...selector.options].map((option) => option.value).join("|")) {
       const previous = selector.value;
       selector.replaceChildren(...(names.length ? names.map((name) => new Option(name, name)) : [new Option("Đang tải các trạm…", "")]));
-      if (names.includes(previous)) selector.value = previous;
+      if (names.includes(preferredStation)) selector.value = preferredStation;
+      else if (names.includes(previous)) selector.value = previous;
       selector.disabled = !names.length;
     }
-    const live = state.consumer_connected && state.buffer_ready_stations > 0;
+    const live = state.consumer_connected;
     const status = {
       connecting: "Đang kết nối", backfilling: "Đang bù dữ liệu", reconnecting: "Đang kết nối lại",
       live: state.model_loaded ? "Chờ đủ dữ liệu" : "Chưa nạp mô hình",
@@ -155,7 +209,14 @@ async function update() {
     $("status").textContent = live ? "Đang nhận trực tiếp" : (status[state.consumer_state] ?? "Chờ kết nối");
     $("status").classList.toggle("live", live);
     $("source-time").textContent = state.source_datetime ? `Giờ nguồn ${at(state.source_datetime)} · UTC+8` : "Chờ dữ liệu quan trắc";
-    await renderStation();
+    map.update(snapshot.observations);
+    if (!highlightedStation) {
+      highlightedStation = snapshot.observations.filter((row) => Number.isFinite(row.pm25))
+        .reduce((best, row) => !best || row.pm25 > best.pm25 ? row : best, null)?.station;
+      if (highlightedStation) map.select(highlightedStation);
+    }
+    updateOverview(snapshot.observations);
+    if (!$("stations-view").hidden) await renderStation();
   } catch {
     $("status").textContent = "Mất kết nối Forecast API";
     $("status").classList.remove("live");
@@ -164,29 +225,75 @@ async function update() {
   }
 }
 
-async function showModel() {
-  try {
-    const metadata = await get("/api/v1/model");
-    const names = { baseline_lag_1: "Baseline lag 1", random_forest: "Random Forest", voting: "Voting", stacking: "Stacking" };
-    $("model-caption").textContent = metadata.selected_model
-      ? `Tập test · Đang dùng ${names[metadata.serving_model ?? metadata.selected_model]} · ${metadata.version}`
-      : "Chưa có kết quả đánh giá.";
-    table($("models-table"), Object.entries(metadata.test ?? {}).map(([name, result]) => [
-      names[name], metric.format(result.overall.mae), metric.format(result.overall.rmse), rSquared.format(result.overall.r2),
-    ]), "Chưa nạp mô hình");
-  } catch {
-    $("model-caption").textContent = "Không kết nối được Forecast API.";
+function openStation(name) {
+  preferredStation = name;
+  historyRows = [];
+  $("station-export").disabled = true;
+  if ([...selector.options].some((option) => option.value === name)) selector.value = name;
+  focusStationHeading = true;
+  if (location.hash === "#cac-tram") showRoute();
+  else location.hash = "cac-tram";
+}
+
+function showRoute() {
+  if (location.hash === "#main") return;
+  if (location.hash === "#evaluation") {
+    location.replace("/nghien-cuu#mo-hinh");
+    return;
+  }
+  const showStations = ["#cac-tram", "#stations"].includes(location.hash);
+  $("stations-view").hidden = !showStations;
+  $("overview-view").hidden = showStations;
+  for (const link of document.querySelectorAll(".workspace-nav a")) {
+    if (link.dataset.page === (showStations ? "stations" : "overview")) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  if (showStations) {
+    chart?.resize();
+    void renderStation();
+    if (focusStationHeading) {
+      $("stations-title").setAttribute("tabindex", "-1");
+      $("stations-title").focus({ preventScroll: true });
+      focusStationHeading = false;
+    }
+  } else {
+    ++renderId;
   }
 }
 
-selector.addEventListener("change", () => void renderStation());
-get("/auth/me").then(({ user }) => {
-  if (user) {
-    const account = $("account");
-    account.hidden = false;
-    account.title = user.display_name;
-  }
-}).catch(() => {});
+const rangeButtons = $("history-range").querySelectorAll("button");
+for (const button of rangeButtons) {
+  button.addEventListener("click", () => {
+    historyLimit = Number(button.dataset.limit);
+    $("station-export").disabled = true;
+    for (const item of rangeButtons) item.setAttribute("aria-pressed", String(item === button));
+    void renderStation();
+  });
+}
+
+$("station-export").addEventListener("click", () => {
+  const headers = ["source_time", "observed", "target_time", "predicted", "actual_for_forecast", "absolute_error"];
+  const records = historyRows.map((row) => headers.map((field) => row[field] ?? "").join(","));
+  const file = new Blob([[headers.join(","), ...records].join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const href = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = `da3-${selector.value}-${historyLimit}h.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+});
+
+$("beijing-map").addEventListener("station-selected", (event) => {
+  highlightedStation = event.detail;
+  if (snapshot) updateOverview(snapshot.observations);
+});
+selector.addEventListener("change", () => {
+  preferredStation = selector.value;
+  historyRows = [];
+  $("station-export").disabled = true;
+  void renderStation();
+});
+window.addEventListener("hashchange", showRoute);
+showRoute();
 void update();
-void showModel();
 setInterval(update, 5000);

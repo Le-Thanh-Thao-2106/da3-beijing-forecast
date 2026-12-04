@@ -4,6 +4,6 @@ __pycache__/
 .env
 *.sqlite3*
 *.zip
-data/
+/data/
 .slide-build/
 artifacts/research-build.*

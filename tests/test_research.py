@@ -10,7 +10,7 @@ def test_holdout_peaks_and_replay_release_actual_at_target_hour(tmp_path):
     store = Store(None, tmp_path / "research-tests.sqlite3")
     with TestClient(create_app(store, consume=False)) as client:
         page = client.get("/nghien-cuu")
-        assert page.status_code == 200 and "Nghiên cứu dự báo" in page.text
+        assert page.status_code == 200 and "Phát lại đợt PM2.5" in page.text
         meta = client.get(RESEARCH).json()
         assert meta["test_samples"] == 48902
         assert len(meta["stations"]) == 12

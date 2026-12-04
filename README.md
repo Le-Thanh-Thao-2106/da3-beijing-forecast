@@ -112,6 +112,12 @@ Khi bỏ nhiệt độ, áp suất, điểm sương, lượng mưa và tốc đ�
 
 Trong phần giải thích dự báo, giao diện hiển thị dự báo của Random Forest, Extra Trees và HistGradientBoosting tại mỗi giờ đủ dữ liệu, trọng số Voting, hệ số Ridge của Stacking và dự báo cuối. Tái tạo báo cáo và dữ liệu phát lại bằng `python -m training.analyze` sau khi đã có ZIP UCI và ba tệp mô hình. Lệnh xuất `artifacts/research.json` và `artifacts/research.sqlite`. Bản Render mở database nghiên cứu ở chế độ chỉ đọc. Dữ liệu realtime tiếp tục dùng PostgreSQL.
 
+### Bản đồ PM2.5
+
+Trang **Tổng quan** dùng ranh giới hành chính thành phố Bắc Kinh từ [geoBoundaries, CHN ADM1](https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM1/) (nguồn ranh giới public domain). Vị trí của 12 trạm lấy từ [Foreback và cộng sự, phụ lục Bảng S1](https://doi.org/10.5194/acp-22-11089-2022-supplement) (CC BY 4.0). Tệp `frontend/assets/data/beijing.json` chứa hình học đã trích và tọa độ kinh độ/vĩ độ theo tên trạm từ hai nguồn đó.
+
+Góc nhìn 3D thể hiện độ cao cột tuyến tính theo PM2.5, với thang chiều cao tự cập nhật theo lô dữ liệu đang xem. Các dải màu dùng để phân biệt nồng độ trên bản đồ. Dấu xám biểu thị thiếu số đo. Có thể đổi về 2D, xoay hoặc đặt lại góc nhìn, và mở trang **Các trạm** từ danh sách hoặc điểm trên bản đồ. Phần nền bản đồ là mặt ranh giới, còn độ cao cột biểu diễn nồng độ, không phải địa hình.
+
 ## Triển khai Render
 
 Đưa mã nguồn và các tệp trong `artifacts/` lên repository của dự án. Tạo một PostgreSQL độc lập rồi kết nối Render Web Service với repository qua `render.yaml`. Điền `DATABASE_URL` trong Render bằng connection string của PostgreSQL. Khai báo đường dẫn kiểm tra `/health`. Build cài dependencies. Startup nạp mô hình đã train và mở kết nối tới nguồn giả lập. Sau khi Render cấp URL, kiểm tra trang chủ, Swagger và sự thay đổi của `last_sequence`.

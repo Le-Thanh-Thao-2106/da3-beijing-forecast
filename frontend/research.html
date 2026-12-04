@@ -7,19 +7,31 @@
   <title>Nghiên cứu dự báo PM2.5 | DA3</title>
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/research.css">
+  <link rel="stylesheet" href="/static/workspace.css">
   <script src="/static/vendor/chart.umd.min.js" defer></script>
+  <script src="/static/workspace.js" defer></script>
   <script src="/static/research.js" defer></script>
 </head>
-<body>
-  <header class="masthead">
-    <div class="shell navigation">
-      <a class="brand" href="/"><span class="mark" aria-hidden="true">∿</span> Quan trắc Bắc Kinh</a>
-      <div class="navigation-links"><a href="/">Dữ liệu realtime</a><a href="/nghien-cuu" aria-current="page">Nghiên cứu</a></div>
+<body class="workspace">
+  <a class="skip-link" href="#main">Đến nội dung chính</a>
+  <aside class="workspace-rail">
+    <a class="workspace-brand" href="/" aria-label="DA3, Tổng quan"><span class="workspace-mark" aria-hidden="true"></span><strong>DA3</strong></a>
+    <nav class="workspace-nav" aria-label="Điều hướng DA3">
+      <a href="/#tong-quan" data-page="overview"><span aria-hidden="true">⌂</span>Tổng quan</a>
+      <a href="/#cac-tram" data-page="stations"><span aria-hidden="true">◉</span>Các trạm</a>
+      <a href="/nghien-cuu#phat-lai" data-page="replay" aria-current="page"><span aria-hidden="true">▷</span>Phát lại</a>
+      <a href="/nghien-cuu#mo-hinh" data-page="models"><span aria-hidden="true">▥</span>Mô hình</a>
+    </nav>
+    <div class="rail-foot">
+      <span id="account-name" class="rail-name" hidden></span>
+      <a href="/docs">Forecast API ↗</a>
+      <form method="post" action="/auth/logout" id="account" hidden><button type="submit">Đăng xuất</button></form>
     </div>
-  </header>
-  <main class="shell study">
+  </aside>
+  <main class="workspace-content study" id="main">
+    <div class="workspace-topline"><span class="workspace-context">Quan trắc Bắc Kinh</span></div>
     <div class="study-heading">
-      <h1>Nghiên cứu dự báo</h1>
+      <h1 id="study-title">Phát lại đợt PM2.5</h1>
       <p id="study-dates">Tập kiểm thử Bắc Kinh · Giờ địa phương UTC+8</p>
     </div>
     <nav class="study-tabs" aria-label="Mục nghiên cứu">
@@ -89,23 +101,48 @@
     </section>
 
     <section id="models" hidden>
-      <div class="panel research-controls">
-        <div class="control"><label for="model-station">Trạm</label><select id="model-station"></select></div>
+      <div class="model-tabs" aria-label="Nguồn đánh giá">
+        <button type="button" id="model-test" aria-pressed="true">Tập kiểm thử</button>
+        <button type="button" id="model-realtime" aria-pressed="false">Sai số realtime</button>
       </div>
-      <section class="panel">
-        <div class="section-heading"><h2>Mô hình và baseline trên cùng tập test</h2><p>Baseline giữ nguyên đầu vào PM2.5 ở giờ phát để dự báo giờ tiếp theo. Baseline lag 1 dùng giá trị của một giờ trước giờ phát.</p></div>
-        <div class="table-scroll"><table>
-          <thead><tr><th scope="col">Mô hình</th><th scope="col">Số mẫu</th><th scope="col">MAE (µg/m³)</th><th scope="col">RMSE (µg/m³)</th><th scope="col">R²</th></tr></thead>
-          <tbody id="benchmark-table"></tbody>
-        </table></div>
-      </section>
-      <section class="panel">
-        <div class="section-heading"><h2>Thời tiết có giúp dự báo không?</h2><p>So sánh hai Random Forest trên cùng tập test. Bản rút gọn bỏ nhiệt độ, áp suất, điểm sương, mưa và tốc độ gió.</p></div>
-        <div class="table-scroll"><table>
-          <thead><tr><th scope="col">Thử nghiệm</th><th scope="col">Số mẫu</th><th scope="col">MAE (µg/m³)</th><th scope="col">RMSE (µg/m³)</th><th scope="col">R²</th></tr></thead>
-          <tbody id="ablation-table"></tbody>
-        </table></div>
-        <p id="ablation-summary" class="study-result"></p>
+      <div id="model-test-body">
+        <div class="panel research-controls">
+          <div class="control"><label for="model-station">Trạm</label><select id="model-station"></select></div>
+        </div>
+        <div class="model-grid">
+          <section class="panel">
+            <div class="section-heading"><h2>So sánh mô hình</h2><p>Baseline giữ nguyên đầu vào PM2.5 ở giờ phát. Baseline lag 1 dùng giá trị của một giờ trước giờ phát.</p></div>
+            <div class="table-scroll"><table>
+              <thead><tr><th scope="col">Mô hình</th><th scope="col">Số mẫu</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">R²</th></tr></thead>
+              <tbody id="benchmark-table"></tbody>
+            </table></div>
+          </section>
+          <section class="panel">
+            <div class="section-heading"><h2>RMSE (µg/m³)</h2><p>Giá trị thấp hơn thể hiện sai số nhỏ hơn.</p></div>
+            <div id="model-bars" class="model-bars" role="img" aria-label="Biểu đồ RMSE của các mô hình"></div>
+          </section>
+        </div>
+        <section class="panel">
+          <div class="section-heading"><h2>Thời tiết có giúp dự báo không?</h2><p>So sánh hai Random Forest trên cùng tập test. Bản rút gọn bỏ nhiệt độ, áp suất, điểm sương, mưa và tốc độ gió.</p></div>
+          <div class="table-scroll"><table>
+            <thead><tr><th scope="col">Thử nghiệm</th><th scope="col">Số mẫu</th><th scope="col">MAE (µg/m³)</th><th scope="col">RMSE (µg/m³)</th><th scope="col">R²</th></tr></thead>
+            <tbody id="ablation-table"></tbody>
+          </table></div>
+          <p id="ablation-summary" class="study-result"></p>
+        </section>
+      </div>
+      <section id="model-realtime-body" hidden>
+        <div class="panel research-controls">
+          <div class="control"><label for="realtime-station">Trạm</label><select id="realtime-station"></select></div>
+          <button type="button" id="refresh-realtime">Làm mới</button>
+        </div>
+        <div class="panel">
+          <div class="section-heading"><h2>Sai số của luồng đang phát</h2><p id="realtime-caption">Tính từ các dự báo đã có quan trắc tại giờ đích, tối đa 168 mốc gần nhất.</p></div>
+          <div class="table-scroll"><table>
+            <thead><tr><th scope="col">Trạm</th><th scope="col">Số cặp</th><th scope="col">MAE (µg/m³)</th><th scope="col">RMSE (µg/m³)</th></tr></thead>
+            <tbody id="realtime-table"></tbody>
+          </table></div>
+        </div>
       </section>
     </section>
     <footer><a href="/">Về dashboard realtime</a><a href="https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+quality+data">Bộ dữ liệu UCI ↗</a></footer>

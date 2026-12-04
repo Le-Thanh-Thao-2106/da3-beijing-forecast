@@ -24,6 +24,10 @@ const clock = (milliseconds) => new Date(milliseconds).toISOString().slice(0, 19
 const display = (value) => value ? `${value.slice(11, 16)} ${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}` : "—";
 const timeline = $("timeline");
 let research, chart, bounds, range, replayRequest, timer;
+let activeView = "replay";
+let liveMetricsRequest = 0;
+const views = { replay: "phat-lai", peaks: "phat-hien-dinh", models: "mo-hinh" };
+const headings = { replay: "Phát lại đợt PM2.5", peaks: "Phát hiện đỉnh PM2.5", models: "Đánh giá mô hình" };
 
 async function get(path, signal) {
   const response = await fetch(path, { cache: "no-store", signal: signal ?? AbortSignal.timeout(10000) });
@@ -74,13 +78,29 @@ function facts(target, pairs) {
 
 function selectView(view) {
   pause();
+  activeView = view;
+  $("study-title").textContent = headings[view];
   for (const button of document.querySelectorAll("[data-view]")) {
     const active = button.dataset.view === view;
     button.setAttribute("aria-pressed", active);
     $(button.dataset.view).hidden = !active;
   }
+  for (const link of document.querySelectorAll(".workspace-nav a")) {
+    const active = link.dataset.page === (view === "replay" ? "replay" : "models");
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
   if (view === "replay") chart?.resize();
   setStatus();
+}
+
+function setRoute() {
+  const hash = location.hash.slice(1);
+  if (hash === "main") return;
+  const view = Object.keys(views).find((key) => views[key] === hash) ?? "replay";
+  selectView(view);
+  if (research && view === "peaks") void showPeaks();
+  if (research && view === "models" && !$("model-realtime-body").hidden) void showRealtime();
 }
 
 function drawReplay(data) {
@@ -210,6 +230,7 @@ async function showPeaks() {
       button.type = "button";
       button.textContent = "Mở trong phát lại";
       button.addEventListener("click", () => {
+        history.pushState(null, "", "#phat-lai");
         selectView("replay");
         $("replay-station").value = item.station;
         void loadReplay(item.origin, true);
@@ -230,8 +251,32 @@ function showMetrics() {
     const result = sample(model);
     return [label, format(result.count), decimal.format(result.mae), decimal.format(result.rmse), fraction.format(result.r2)];
   };
-  populateTable($("benchmark-table"), Object.keys(research.test).filter((name) => name !== "rf_without_weather")
-    .map((name) => row(name)), "", 5);
+  const names = Object.keys(research.test).filter((name) => name !== "rf_without_weather");
+  const max = Math.max(...names.map((name) => sample(name).rmse));
+  populateTable($("benchmark-table"), names.map((name) => row(name)), "", 5);
+  $("model-bars").replaceChildren(...names.map((name) => {
+    const item = document.createElement("div");
+    const label = document.createElement("div");
+    label.className = "model-bar-label";
+    const model = document.createElement("span");
+    model.textContent = modelLabels[name];
+    const value = document.createElement("strong");
+    value.textContent = decimal.format(sample(name).rmse);
+    label.append(model, value);
+    const track = document.createElement("div");
+    track.className = "model-bar-track";
+    const bar = document.createElement("span");
+    bar.className = "model-bar-fill";
+    bar.classList.toggle("is-serving", name === research.serving_model);
+    bar.style.width = `${max ? sample(name).rmse / max * 100 : 0}%`;
+    track.append(bar);
+    item.append(label, track);
+    return item;
+  }));
+  if (research.serving_model) {
+    const serving = names.indexOf(research.serving_model);
+    if (serving >= 0) $("benchmark-table").rows[serving].classList.add("selected");
+  }
   populateTable($("ablation-table"), [row("random_forest", "Random Forest có khí tượng"),
     row("rf_without_weather", "Random Forest bỏ khí tượng")], "", 5);
   const difference = sample("rf_without_weather").rmse - sample("random_forest").rmse;
@@ -241,18 +286,48 @@ function showMetrics() {
     : `Khi bỏ nhóm khí tượng, RMSE ${direction} ${decimal.format(Math.abs(difference))} µg/m³ trên các mẫu đã chọn.`;
 }
 
+async function showRealtime() {
+  const request = ++liveMetricsRequest;
+  const station = $("realtime-station").value;
+  if (!station) return;
+  $("realtime-caption").textContent = "Đang tải các dự báo đã đối chiếu.";
+  try {
+    const payload = await get(`/api/v1/history/${encodeURIComponent(station)}?limit=168`);
+    if (request !== liveMetricsRequest) return;
+    const errors = payload.rows.map((row) => row.absolute_error).filter(Number.isFinite);
+    const count = errors.length;
+    const mae = count ? errors.reduce((total, error) => total + error, 0) / count : null;
+    const rmse = count ? Math.sqrt(errors.reduce((total, error) => total + error ** 2, 0) / count) : null;
+    populateTable($("realtime-table"), [[station, format(count), format(mae), format(rmse)]], "", 4);
+    $("realtime-caption").textContent = count
+      ? "Tính từ các dự báo đã có quan trắc tại giờ đích, tối đa 168 mốc gần nhất của phiên đang phát."
+      : "Chưa có cặp dự báo và quan trắc đã khớp trong phiên đang phát.";
+  } catch (error) {
+    if (request !== liveMetricsRequest) return;
+    populateTable($("realtime-table"), [], error.message, 4);
+    $("realtime-caption").textContent = "Chưa có kết quả từ luồng realtime.";
+  }
+}
+
 async function initialize() {
   try {
     research = await get(api);
     $("study-dates").textContent = `Tập kiểm thử ${research.test_period[0]} đến ${research.test_period[1]} · ${format(research.test_samples)} mẫu · Giờ Bắc Kinh (UTC+8)`;
-    for (const id of ["replay-station", "peak-station", "model-station"]) {
+    for (const id of ["replay-station", "peak-station", "model-station", "realtime-station"]) {
       const select = $(id);
-      if (id !== "replay-station") select.append(new Option("Tất cả trạm", ""));
+      if (id === "peak-station" || id === "model-station") select.append(new Option("Tất cả trạm", ""));
       for (const station of research.stations) select.append(new Option(station, station));
     }
-    $("replay-station").value = research.stations.includes("Dongsi") ? "Dongsi" : research.stations[0];
+    const defaultStation = research.stations.includes("Dongsi") ? "Dongsi" : research.stations[0];
+    $("replay-station").value = defaultStation;
+    $("realtime-station").value = defaultStation;
     showMetrics();
-    await loadReplay(null, true);
+    void get("/api/v1/model").then((meta) => {
+      research.serving_model = meta.serving_model;
+      showMetrics();
+    }).catch(() => {});
+    setRoute();
+    if (activeView === "replay") await loadReplay(null, true);
   } catch (error) {
     setStatus(error.message);
   }
@@ -260,10 +335,13 @@ async function initialize() {
 
 for (const button of document.querySelectorAll("[data-view]")) {
   button.addEventListener("click", () => {
-    selectView(button.dataset.view);
-    if (research && button.dataset.view === "peaks") void showPeaks();
+    location.hash = views[button.dataset.view];
   });
 }
+window.addEventListener("hashchange", () => {
+  setRoute();
+  if (research && activeView === "replay" && !bounds) void loadReplay(null, true);
+});
 $("replay-station").addEventListener("change", () => { pause(); void loadReplay(null, true); });
 $("jump").addEventListener("click", () => {
   pause();
@@ -282,4 +360,17 @@ $("play").addEventListener("click", () => {
 });
 $("peak-form").addEventListener("submit", (event) => { event.preventDefault(); void showPeaks(); });
 $("model-station").addEventListener("change", () => { if (research) showMetrics(); });
+for (const button of [$("model-test"), $("model-realtime")]) {
+  button.addEventListener("click", () => {
+    const realtime = button.id === "model-realtime";
+    $("model-test").setAttribute("aria-pressed", String(!realtime));
+    $("model-realtime").setAttribute("aria-pressed", String(realtime));
+    $("model-test-body").hidden = realtime;
+    $("model-realtime-body").hidden = !realtime;
+    if (realtime && research) void showRealtime();
+  });
+}
+$("realtime-station").addEventListener("change", () => void showRealtime());
+$("refresh-realtime").addEventListener("click", () => void showRealtime());
+setRoute();
 void initialize();
