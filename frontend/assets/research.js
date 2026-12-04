@@ -21,7 +21,8 @@ const format = (value) => Number.isFinite(value) ? number.format(value) : "—";
 // Treat the naive Beijing clock as an arithmetic timeline. Formatting never uses the browser timezone.
 const timestamp = (clock) => Date.parse(clock + "Z");
 const clock = (milliseconds) => new Date(milliseconds).toISOString().slice(0, 19);
-const display = (value) => value ? `${value.slice(11, 16)} ${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}` : "—";
+const displayDate = (value) => value.slice(0, 10).split("-").reverse().join("/");
+const display = (value) => value ? `${value.slice(11, 16)} ${displayDate(value)}` : "—";
 const timeline = $("timeline");
 let research, chart, bounds, range, replayRequest, timer;
 let activeView = "replay";
@@ -114,7 +115,7 @@ function drawReplay(data) {
     { label: "Dự báo Stacking", data: ticks.map((key) => forecasts.get(key) ?? null),
       borderColor: "#a45a24", borderDash: [5, 4], pointRadius: ticks.map((_, i) => i === 24 ? 5 : 1) },
   ];
-  const next = { labels: ticks.map((key) => key.slice(11, 16)), datasets };
+  const next = { labels: ticks, datasets };
   if (chart) {
     chart.data = next;
     chart.update("none");
@@ -124,7 +125,10 @@ function drawReplay(data) {
     type: "line", data: next,
     options: { responsive: true, maintainAspectRatio: false, animation: false,
       interaction: { mode: "index", intersect: false },
-      scales: { x: { ticks: { maxTicksLimit: 9, maxRotation: 0 } },
+      plugins: { tooltip: { callbacks: { title: ([item]) => display(item.label) } } },
+      scales: { x: { ticks: { maxTicksLimit: 6, maxRotation: 0, font: { size: 10 },
+        callback(value) { return display(this.getLabelForValue(value)).split(" "); },
+      } },
         y: { beginAtZero: true, title: { display: true, text: "PM2.5 (µg/m³)" } } },
     },
   });
@@ -312,7 +316,7 @@ async function showRealtime() {
 async function initialize() {
   try {
     research = await get(api);
-    $("study-dates").textContent = `Tập kiểm thử ${research.test_period[0]} đến ${research.test_period[1]} · ${format(research.test_samples)} mẫu · Giờ Bắc Kinh (UTC+8)`;
+    $("study-dates").textContent = `Tập kiểm thử ${research.test_period.map(displayDate).join(" đến ")} · ${format(research.test_samples)} mẫu · Giờ Bắc Kinh (UTC+8)`;
     for (const id of ["replay-station", "peak-station", "model-station", "realtime-station"]) {
       const select = $(id);
       if (id === "peak-station" || id === "model-station") select.append(new Option("Tất cả trạm", ""));

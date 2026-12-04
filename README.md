@@ -114,7 +114,9 @@ Trong phần giải thích dự báo, giao diện hiển thị dự báo của R
 
 ### Bản đồ PM2.5
 
-Trang **Tổng quan** dùng ranh giới hành chính thành phố Bắc Kinh từ [geoBoundaries, CHN ADM1](https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM1/) (nguồn ranh giới public domain). Vị trí của 12 trạm lấy từ [Foreback và cộng sự, phụ lục Bảng S1](https://doi.org/10.5194/acp-22-11089-2022-supplement) (CC BY 4.0). Tệp `frontend/assets/data/beijing.json` chứa hình học đã trích và tọa độ kinh độ/vĩ độ theo tên trạm từ hai nguồn đó.
+Trang **Tổng quan** dùng ranh giới thành phố từ [geoBoundaries CHN ADM1](https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM1/) (public domain) và ranh giới 16 quận từ [geoBoundaries CHN ADM3, CHN-ADM3-62558664](https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM3/) (© OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright)). Vị trí 12 trạm lấy từ [Foreback và cộng sự, Bảng S1](https://doi.org/10.5194/acp-22-11089-2022-supplement) (CC BY 4.0). Tệp `frontend/assets/data/beijing.json` chứa bản trích hai lớp ranh giới, tọa độ và tên quận tra theo vị trí từng trạm.
+
+Lớp màu nội suy PM2.5 từ các trạm có dữ liệu bằng trọng số theo khoảng cách và giảm độ đậm ở vùng xa trạm. Chuyển giữa quan trắc và dự báo trước một giờ để xem hai lớp dữ liệu từ Forecast API. Tất cả mốc giờ trên dashboard dùng giờ Bắc Kinh (UTC+8).
 
 Góc nhìn 3D thể hiện độ cao cột tuyến tính theo PM2.5, với thang chiều cao tự cập nhật theo lô dữ liệu đang xem. Các dải màu dùng để phân biệt nồng độ trên bản đồ. Dấu xám biểu thị thiếu số đo. Có thể đổi về 2D, xoay hoặc đặt lại góc nhìn, và mở trang **Các trạm** từ danh sách hoặc điểm trên bản đồ. Phần nền bản đồ là mặt ranh giới, còn độ cao cột biểu diễn nồng độ, không phải địa hình.
 

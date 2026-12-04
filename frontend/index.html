@@ -7,6 +7,7 @@
   <title>Quan trắc PM2.5 Bắc Kinh | DA3</title>
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/workspace.css">
+  <link rel="stylesheet" href="/static/workspace-compact.css">
   <script src="/static/vendor/chart.umd.min.js" defer></script>
   <script src="/static/workspace.js" defer></script>
   <script src="/static/beijing-map.js" defer></script>
@@ -49,7 +50,7 @@
       <div class="overview-grid">
         <section class="panel map-panel">
           <header class="map-header">
-            <div><h2>Bản đồ PM2.5 Bắc Kinh</h2><p>Chiều cao cột thể hiện nồng độ tại từng trạm.</p></div>
+            <div><h2>Bản đồ PM2.5 Bắc Kinh</h2><p id="map-caption">Ranh giới 16 quận · Đang tải bản đồ</p></div>
             <div class="map-actions" aria-label="Góc nhìn bản đồ">
               <button type="button" id="map-3d" aria-pressed="true">3D</button>
               <button type="button" id="map-2d" aria-pressed="false">2D</button>
@@ -57,27 +58,47 @@
           </header>
           <div class="map-stage" id="map-stage">
             <canvas id="beijing-map" role="img" aria-label="Bản đồ Bắc Kinh và các cột PM2.5. Danh sách bên cạnh có cùng dữ liệu và có thể dùng bàn phím." aria-describedby="map-guide"></canvas>
+            <div class="map-labels" id="map-labels" aria-label="Tên trạm trên bản đồ" hidden></div>
             <p id="map-message" role="status">Đang tải bản đồ…</p>
-            <div class="map-rotation">
+            <div class="map-rotation" id="map-rotation">
               <button type="button" id="rotate-left" aria-label="Xoay bản đồ sang trái">↶</button>
               <button type="button" id="rotate-right" aria-label="Xoay bản đồ sang phải">↷</button>
               <button type="button" id="reset-map" aria-label="Đặt lại góc nhìn">⌂</button>
             </div>
+            <button id="map-zoom" type="button" hidden>Phóng to trung tâm</button>
             <div class="map-pin" id="map-pin" hidden>
               <strong id="map-pin-name"></strong>
               <span id="map-pin-reading"></span>
+              <a id="map-pin-location" target="_blank" rel="noopener noreferrer" aria-label="Xem tọa độ trạm trên OpenStreetMap"></a>
               <button id="map-pin-detail" type="button">Xem chi tiết →</button>
             </div>
           </div>
-          <div class="map-legend" aria-label="Thang màu theo nồng độ">
-            <span><i class="level low"></i>Dưới 35</span><span><i class="level mid"></i>35 đến dưới 75</span>
-            <span><i class="level high"></i>Từ 75</span><span><i class="level missing"></i>Thiếu số đo</span><span>µg/m³</span>
+          <div class="map-layer">
+            <div class="map-actions" aria-label="Lớp dữ liệu bản đồ">
+              <button type="button" id="map-observed" aria-pressed="true">Quan trắc</button>
+              <button type="button" id="map-forecast" aria-pressed="false">Dự báo +1 giờ</button>
+            </div>
+            <span id="map-scale" class="map-meta"></span>
           </div>
-          <p class="map-meta" id="map-guide">Kéo để xoay hoặc dùng nút ↶ ↷. <span id="map-scale"></span></p>
-          <p class="map-meta">Ranh giới <a href="https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM1/">geoBoundaries</a> · Tọa độ <a href="https://doi.org/10.5194/acp-22-11089-2022-supplement">Foreback và cộng sự, Bảng S1</a></p>
+          <div class="map-legend" aria-label="Thang màu theo nồng độ">
+            <span><i class="level low"></i>Thấp &lt;35</span><span><i class="level mid"></i>Vừa phải 35–&lt;75</span>
+            <span><i class="level high"></i>Xấu ≥75</span><span><i class="level missing"></i>Thiếu số đo</span><span>µg/m³</span>
+          </div>
+          <p class="map-meta" id="map-guide">Màu nền là nội suy từ trạm. Các mức PM2.5 dùng ngưỡng minh họa của DA3.</p>
+          <p class="map-meta"><a href="https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM3/">geoBoundaries</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://doi.org/10.5194/acp-22-11089-2022-supplement">Tọa độ trạm</a></p>
         </section>
         <section class="panel ranking-panel">
-          <header class="section-heading"><h2>Danh sách trạm</h2><p>Sắp xếp theo PM2.5 giảm dần · µg/m³</p></header>
+          <header class="map-header">
+            <div><h2>Diễn biến theo trạm</h2><p id="overview-station-location">Chọn một trạm để xem chi tiết</p></div>
+            <button type="button" id="overview-detail" class="outline-button" disabled>Chi tiết</button>
+          </header>
+          <div class="overview-readings">
+            <div><small>Quan trắc</small><strong id="overview-observed">—</strong><span id="overview-observed-level"></span><time id="overview-observed-time"></time></div>
+            <div><small>Dự báo +1 giờ</small><strong id="overview-predicted">—</strong><span id="overview-predicted-level"></span><time id="overview-predicted-time"></time></div>
+          </div>
+          <div class="map-header overview-chart-title"><h3>PM2.5 theo giờ</h3><p>24 giờ quan trắc · Cột viền là dự báo</p></div>
+          <div class="overview-chart"><canvas id="overview-chart" role="img" aria-label="PM2.5 theo giờ của trạm đã chọn"></canvas><p id="overview-chart-status" role="status">Chờ dữ liệu quan trắc.</p></div>
+          <div class="map-header stations-list-title"><h3>12 trạm quan trắc</h3><p id="station-list-mode">Quan trắc · µg/m³</p></div>
           <div id="rank-list" class="rank-list"><p class="rank-empty">Đang chờ dữ liệu quan trắc</p></div>
         </section>
       </div>
@@ -85,7 +106,7 @@
     <section id="stations-view" aria-labelledby="stations-title" hidden>
       <header class="workspace-intro">
         <h1 id="stations-title">Chi tiết trạm</h1>
-        <p>Quan trắc, dự báo trước 1 giờ và sai số tại giờ đích.</p>
+        <p id="station-location">Quan trắc, dự báo trước 1 giờ và sai số tại giờ đích.</p>
       </header>
       <div class="toolbar station-toolbar">
         <label for="station">Trạm quan trắc</label>
@@ -113,7 +134,7 @@
       <section class="panel">
         <header class="section-heading"><h2>Đối chiếu gần đây</h2><p>Mỗi dòng ghép dự báo đã phát với số đo thực tại đúng giờ đích.</p></header>
         <div class="table-scroll"><table>
-          <thead><tr><th scope="col">Giờ đích</th><th scope="col">Quan trắc</th><th scope="col">Dự báo</th><th scope="col">Sai số</th></tr></thead>
+          <thead><tr><th scope="col">Giờ và ngày đích</th><th scope="col">Quan trắc</th><th scope="col">Dự báo</th><th scope="col">Sai số</th></tr></thead>
           <tbody id="matched-rows"><tr><td colspan="4">Đang chờ dữ liệu quan trắc.</td></tr></tbody>
         </table></div>
       </section>
