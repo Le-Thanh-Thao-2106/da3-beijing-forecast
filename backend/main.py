@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 
 from backend.auth import Identity, router as auth_router
 from backend.consumer import Consumer
+from backend.research import Research, router as research_router
 from backend.service import ForecastService
 from database.store import Store
 
@@ -25,13 +26,15 @@ load_dotenv(ROOT / ".env")
 def create_app(store=None, service=None, consume=True, identity=None):
     @asynccontextmanager
     async def lifespan(app):
+        artifacts = Path(os.getenv("ARTIFACTS_DIR", str(ROOT / "artifacts")))
         app.state.store = store if store is not None else Store(
             os.getenv("DATABASE_URL"), os.getenv("SQLITE_PATH", str(ROOT / "observations.sqlite3")),
         )
         app.state.service = service if service is not None else ForecastService(
-            Path(os.getenv("ARTIFACTS_DIR", str(ROOT / "artifacts"))),
+            artifacts,
             os.getenv("MODEL_NAME"),
         )
+        app.state.research = Research(artifacts)
         await asyncio.to_thread(app.state.store.initialize)
         app.state.auth = identity or Identity.from_env(app.state.store, FRONTEND)
         app.state.consumer = Consumer(
@@ -51,6 +54,7 @@ def create_app(store=None, service=None, consume=True, identity=None):
     app = FastAPI(title="Beijing Air Quality Forecast", version="1.0.0", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=FRONTEND / "assets"), name="static")
     app.include_router(auth_router)
+    app.include_router(research_router)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, error: RequestValidationError):
@@ -62,7 +66,7 @@ def create_app(store=None, service=None, consume=True, identity=None):
     @app.middleware("http")
     async def protect_dashboard(request, call_next):
         auth = request.app.state.auth
-        is_page = request.url.path in {"/", "/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
+        is_page = request.url.path in {"/", "/nghien-cuu", "/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
         protected = is_page or request.url.path.startswith("/api/")
         if auth.enabled and protected:
             if not await run_in_threadpool(auth.user, request):
@@ -102,6 +106,10 @@ def create_app(store=None, service=None, consume=True, identity=None):
     @app.get("/", include_in_schema=False)
     def dashboard():
         return FileResponse(FRONTEND / "index.html")
+
+    @app.get("/nghien-cuu", include_in_schema=False)
+    def research_page():
+        return FileResponse(FRONTEND / "research.html")
 
     @app.get("/health")
     @app.get("/api/v1/status")

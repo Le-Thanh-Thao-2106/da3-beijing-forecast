@@ -24,8 +24,7 @@ def station_files(archive):
                 yield from station_files(io.BytesIO(source.read(name)))
 
 
-def prepare(archive):
-    frames, audit = [], []
+def prepare_by_station(archive):
     for raw in station_files(archive):
         data = raw.rename(columns=RENAME)
         for column in ("year", "month", "day", "hour"):
@@ -42,8 +41,8 @@ def prepare(archive):
         actual_origin = features["source_datetime"].isin(rows["source_datetime"])
         valid_features = features[list(FEATURES)].notna().all(axis=1)
         valid_target = features["target"].notna()
-        selected = features.loc[actual_origin & valid_features & valid_target]
-        audit.append({
+        selected = features.loc[actual_origin & valid_features & valid_target].copy()
+        yield selected, {
             "station": station,
             "raw_rows": len(raw),
             "invalid_metadata_or_duplicate": len(raw) - len(rows),
@@ -57,8 +56,11 @@ def prepare(archive):
                 )).sum())
                 for column in MEASUREMENTS
             },
-        })
-        frames.append(selected)
+        }
+
+
+def prepare(archive):
+    frames, audit = zip(*prepare_by_station(archive), strict=True)
     if len(audit) != 12 or len({row["station"] for row in audit}) != 12:
         raise ValueError("Expected 12 distinct Beijing stations in the UCI archive")
     return pd.concat(frames, ignore_index=True).sort_values("source_datetime"), audit

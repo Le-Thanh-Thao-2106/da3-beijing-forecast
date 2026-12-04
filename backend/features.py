@@ -40,6 +40,7 @@ def hourly_features(rows: pd.DataFrame) -> pd.DataFrame:
         past = frame["pm25"].shift(1).rolling(window)
         frame[f"pm25_roll_mean_{window}"] = past.mean()
         frame[f"pm25_roll_std_{window}"] = past.std()
+    frame["observed_pm25"] = measurements["pm25"]
     frame["target"] = measurements["pm25"].shift(-1)
     frame["target_time"] = frame.index + pd.Timedelta(hours=1)
     frame = frame.astype({column: "float32" for column in FEATURES if column != "station"})

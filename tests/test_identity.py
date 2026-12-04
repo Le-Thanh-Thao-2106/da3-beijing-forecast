@@ -38,6 +38,8 @@ def test_login_state_exchange_and_logout(tmp_path):
     with TestClient(create_app(store=store, consume=False, identity=auth),
                     base_url=auth.origin, follow_redirects=False) as client:
         assert "Đăng nhập DA3" in client.get("/").text
+        assert "Đăng nhập DA3" in client.get("/nghien-cuu").text
+        assert client.get("/api/v1/research").status_code == 401
         assert client.get("/static/index.html").status_code == 404
         assert client.get("/api/v1/dashboard").status_code == 401
         assert client.get("/health").status_code == 200

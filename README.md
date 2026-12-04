@@ -91,6 +91,27 @@ Kiểm thử realtime dùng SQLite tạm theo mặc định. Đặt `DA3_SMOKE_D
 | `/api/v1/history/{station}?limit=48` | Quan trắc, giờ đích, dự báo, quan trắc tại giờ đích và sai số |
 | `/api/v1/model` | Mô hình phục vụ, phiên bản, danh sách feature và kết quả đánh giá |
 
+## Nghiên cứu dự báo
+
+Mở `/nghien-cuu` từ menu **Nghiên cứu**. Phần này dùng tập test UCI đóng băng, từ 01/09/2016 đến 28/02/2017, với 48.902 mẫu hợp lệ. Giờ phát lại dùng giờ Bắc Kinh và độc lập với phiên quan trắc đang phát.
+
+- **Phát lại theo giờ** hiển thị những số đo đã đến tại giờ đang xem và dự báo Stacking trước một giờ. Tua đến giờ đích để đối chiếu. Mở phần dữ liệu đầu vào để xem PM2.5, lag, trung bình trượt và khí tượng mà mô hình dùng. Chọn **Tải CSV của trạm** để xuất các cặp đối chiếu trong tập test.
+- **Phát hiện đỉnh** đếm phát hiện đúng, bỏ sót và báo nhầm theo ngưỡng người xem chọn. Sự kiện được tính theo từng cặp trạm–giờ đích có nhãn hợp lệ. Chọn một giờ bỏ sót để chuyển về đúng giờ phát dự báo.
+- **So sánh mô hình** bổ sung baseline *persistence*, dùng PM2.5 đầu vào ở giờ phát làm dự báo cho giờ kế tiếp. Nếu số đo ở giờ phát thiếu, đầu vào dùng cùng quy tắc điền dữ liệu từ quá khứ với mô hình. Baseline lag 1 theo đề cũng được giữ trong bảng.
+
+| Thử nghiệm trên cùng 48.902 mẫu | RMSE (µg/m³) |
+|---|---:|
+| Baseline lag 1 | 36,47 |
+| Baseline giữ nguyên PM2.5 hiện tại | 23,02 |
+| Random Forest đủ đặc trưng | 21,01 |
+| Random Forest bỏ khí tượng | 21,59 |
+| Voting | 20,97 |
+| Stacking | 20,97 |
+
+Khi bỏ nhiệt độ, áp suất, điểm sương, lượng mưa và tốc độ gió, RMSE Random Forest tăng 0,59 µg/m³ so với mô hình dùng đầy đủ đặc trưng. Hai phiên bản dùng cùng giai đoạn train + validation, cấu hình rừng và tập đánh giá. Kết quả định lượng đóng góp của nhóm đặc trưng trong lần thử nghiệm này. Bảng trên web có thể lọc theo trạm.
+
+Trong phần giải thích dự báo, giao diện hiển thị dự báo của Random Forest, Extra Trees và HistGradientBoosting tại mỗi giờ đủ dữ liệu, trọng số Voting, hệ số Ridge của Stacking và dự báo cuối. Tái tạo báo cáo và dữ liệu phát lại bằng `python -m training.analyze` sau khi đã có ZIP UCI và ba tệp mô hình. Lệnh xuất `artifacts/research.json` và `artifacts/research.sqlite`. Bản Render mở database nghiên cứu ở chế độ chỉ đọc. Dữ liệu realtime tiếp tục dùng PostgreSQL.
+
 ## Triển khai Render
 
 Đưa mã nguồn và các tệp trong `artifacts/` lên repository của dự án. Tạo một PostgreSQL độc lập rồi kết nối Render Web Service với repository qua `render.yaml`. Điền `DATABASE_URL` trong Render bằng connection string của PostgreSQL. Khai báo đường dẫn kiểm tra `/health`. Build cài dependencies. Startup nạp mô hình đã train và mở kết nối tới nguồn giả lập. Sau khi Render cấp URL, kiểm tra trang chủ, Swagger và sự thay đổi của `last_sequence`.

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122925">
+  <title>Nghiên cứu dự báo PM2.5 | DA3</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/research.css">
+  <script src="/static/vendor/chart.umd.min.js" defer></script>
+  <script src="/static/research.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell navigation">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true">∿</span> Quan trắc Bắc Kinh</a>
+      <div class="navigation-links"><a href="/">Dữ liệu realtime</a><a href="/nghien-cuu" aria-current="page">Nghiên cứu</a></div>
+    </div>
+  </header>
+  <main class="shell study">
+    <div class="study-heading">
+      <h1>Nghiên cứu dự báo</h1>
+      <p id="study-dates">Tập kiểm thử Bắc Kinh · Giờ địa phương UTC+8</p>
+    </div>
+    <nav class="study-tabs" aria-label="Mục nghiên cứu">
+      <button type="button" data-view="replay" aria-pressed="true">Phát lại theo giờ</button>
+      <button type="button" data-view="peaks" aria-pressed="false">Phát hiện đỉnh</button>
+      <button type="button" data-view="models" aria-pressed="false">So sánh mô hình</button>
+    </nav>
+    <p id="study-status" class="study-status" role="status"></p>
+
+    <section id="replay">
+      <div class="panel research-controls">
+        <div class="control"><label for="replay-station">Trạm</label><select id="replay-station"></select></div>
+        <div class="control"><label for="replay-date">Giờ phát lại tại Bắc Kinh</label><input type="datetime-local" id="replay-date" step="3600"></div>
+        <button id="jump" type="button">Đến giờ này</button>
+        <a id="export" class="outline-button" href="#" download>Tải CSV của trạm</a>
+      </div>
+      <div class="panel timeline-panel">
+        <button id="previous" type="button" aria-label="Lùi một giờ">−1 giờ</button>
+        <button id="play" type="button" class="primary-button">Phát</button>
+        <button id="next" type="button" aria-label="Tiến một giờ">+1 giờ</button>
+        <div class="timeline"><label for="timeline">Thanh thời gian <output id="current-hour" for="timeline">—</output></label><input type="range" id="timeline" min="0" max="24" value="12"></div>
+      </div>
+      <div class="replay-grid">
+        <section class="panel">
+          <div class="section-heading"><h2 id="replay-heading">Diễn biến quan trắc</h2><p>Số đo chỉ xuất hiện khi thanh thời gian đến giờ quan trắc.</p></div>
+          <div class="chart-frame"><canvas id="replay-chart" role="img" aria-label="Quan trắc và dự báo theo giờ phát lại"></canvas></div>
+        </section>
+        <aside class="replay-cards" aria-label="Dự báo tại giờ đã chọn">
+          <article class="stat"><h2>Quan trắc tại giờ đang xem</h2><strong id="replay-observed">—</strong><span>µg/m³</span><p id="replay-observed-time">—</p></article>
+          <article class="stat forecast"><h2>Dự báo Stacking +1 giờ</h2><strong id="replay-predicted">—</strong><span>µg/m³</span><p id="replay-target-time">—</p></article>
+          <article class="stat"><h2>Sai số gần nhất đã đối chiếu</h2><strong id="replay-error">—</strong><span>µg/m³</span><p id="replay-error-time">Chờ số đo thực</p></article>
+        </aside>
+      </div>
+      <details class="panel evidence">
+        <summary>Xem dữ liệu đầu vào tại giờ phát</summary>
+        <p>Lag 1 lấy số đo của một giờ trước. Trung bình trượt tóm tắt nhiều giờ trước giờ phát. Đầu vào thiếu có thể dùng số đo trước đó theo quy tắc làm sạch.</p>
+        <dl id="replay-features" class="feature-list"></dl>
+      </details>
+      <details class="panel evidence">
+        <summary>Một dự báo Voting và Stacking được tạo ra thế nào?</summary>
+        <p>Ba mô hình thành phần đưa ra ba giá trị. Voting lấy trung bình có trọng số. Stacking dùng Ridge học cách kết hợp các dự báo ngoài mẫu theo các cửa sổ thời gian mở rộng.</p>
+        <dl id="component-predictions" class="feature-list"></dl>
+        <p id="ensemble-formula"></p>
+      </details>
+    </section>
+
+    <section id="peaks" hidden>
+      <form id="peak-form" class="panel research-controls">
+        <div class="control"><label for="peak-station">Trạm</label><select id="peak-station"></select></div>
+        <div class="control"><label for="threshold">Ngưỡng PM2.5 (µg/m³)</label><input type="number" id="threshold" min="1" max="1000" step="1" value="100" required></div>
+        <button type="submit" class="primary-button">Áp dụng</button>
+      </form>
+      <div class="panel">
+        <div class="section-heading"><h2>Phát hiện giờ vượt ngưỡng</h2><p id="peak-caption">Đang tải kết quả</p></div>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Mô hình</th><th scope="col">Phát hiện đúng</th><th scope="col">Bỏ sót</th><th scope="col">Báo nhầm</th></tr></thead>
+          <tbody id="peak-table"></tbody>
+        </table></div>
+      </div>
+      <div class="panel">
+        <div class="section-heading"><h2>Các giờ Stacking bỏ sót</h2><p>Mở một giờ phát dự báo để xem dữ liệu mô hình có lúc đó.</p></div>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Trạm</th><th scope="col">Giờ đích</th><th scope="col">Quan trắc</th><th scope="col">Dự báo</th><th scope="col">Phát lại</th></tr></thead>
+          <tbody id="peak-cases"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="models" hidden>
+      <div class="panel research-controls">
+        <div class="control"><label for="model-station">Trạm</label><select id="model-station"></select></div>
+      </div>
+      <section class="panel">
+        <div class="section-heading"><h2>Mô hình và baseline trên cùng tập test</h2><p>Baseline giữ nguyên đầu vào PM2.5 ở giờ phát để dự báo giờ tiếp theo. Baseline lag 1 dùng giá trị của một giờ trước giờ phát.</p></div>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Mô hình</th><th scope="col">Số mẫu</th><th scope="col">MAE (µg/m³)</th><th scope="col">RMSE (µg/m³)</th><th scope="col">R²</th></tr></thead>
+          <tbody id="benchmark-table"></tbody>
+        </table></div>
+      </section>
+      <section class="panel">
+        <div class="section-heading"><h2>Thời tiết có giúp dự báo không?</h2><p>So sánh hai Random Forest trên cùng tập test. Bản rút gọn bỏ nhiệt độ, áp suất, điểm sương, mưa và tốc độ gió.</p></div>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Thử nghiệm</th><th scope="col">Số mẫu</th><th scope="col">MAE (µg/m³)</th><th scope="col">RMSE (µg/m³)</th><th scope="col">R²</th></tr></thead>
+          <tbody id="ablation-table"></tbody>
+        </table></div>
+        <p id="ablation-summary" class="study-result"></p>
+      </section>
+    </section>
+    <footer><a href="/">Về dashboard realtime</a><a href="https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+quality+data">Bộ dữ liệu UCI ↗</a></footer>
+  </main>
+</body>
+</html>
