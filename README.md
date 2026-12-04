@@ -1,4 +1,4 @@
-# Dự án 3 · Dự báo PM2.5 Bắc Kinh
+# Dự án 3 · Dự báo chất lượng không khí realtime
 
 Dự báo PM2.5 trước 1 giờ cho 12 trạm. Hệ thống học từ dữ liệu Beijing Multi-Site của UCI và nhận dòng quan trắc mô phỏng từ Dự án 3-0. Giờ quan trắc trên giao diện là giờ Bắc Kinh (UTC+8) trong bộ dữ liệu lịch sử đang được phát lại.
 
@@ -18,7 +18,7 @@ Mở [dashboard](http://127.0.0.1:8100/) và [Swagger](http://127.0.0.1:8100/doc
 1. Mở dashboard và chờ trạng thái **Đang nhận trực tiếp**. Lần khởi động đầu có thể chờ nguồn thức dậy hoặc chờ đủ cửa sổ dữ liệu. Mỗi trạm cần ít nhất 25 quan trắc theo giờ để tính lag 24.
 2. Chọn một trạm, ví dụ Dongsi. Ghi lại PM2.5 hiện tại, giá trị dự báo và giờ đích. Giao diện tự cập nhật mỗi 5 giây.
 3. Khi nguồn đã đến giờ đích, trỏ vào giờ đó trên biểu đồ để so sánh hai giá trị. Ô sai số luôn hiển thị cặp gần nhất đã khớp, kèm giờ đối chiếu.
-4. Cuộn xuống bảng 12 trạm và bảng đánh giá mô hình. Mở Swagger để kiểm tra `/health`, `/api/v1/forecasts/latest` và `/api/v1/history/Dongsi`.
+4. Xem danh sách 12 trạm trong **Tổng quan** và bảng đánh giá trong tab **Mô hình**. Mở Swagger để kiểm tra `/health`, `/api/v1/forecasts/latest` và `/api/v1/history/Dongsi`.
 
 ## Kiến trúc
 
@@ -45,6 +45,17 @@ flowchart LR
 Consumer đọc trạng thái ở `GET /api/v1/live`, đồng bộ lịch sử qua `GET /api/v1/live/events`, sau đó nhận sự kiện qua `/ws/v1/live`. Cơ sở dữ liệu dùng khóa phiên, sequence và trạm để xử lý sự kiện gửi lại. Phiên mới có checkpoint riêng. Bộ đặc trưng chỉ lấy số đo trong cùng phiên và vòng phát lại. Nếu API trả HTTP 410 vì checkpoint đã quá cũ, consumer bắt đầu lại trong khoảng lịch sử nguồn còn giữ. Khoảng đã hết thời hạn lưu sẽ tạo một đoạn thiếu trong dữ liệu thu thập.
 
 Mỗi sự kiện, các quan trắc của sự kiện và các dự báo tương ứng được ghi trong cùng giao dịch. Dự báo ghép với quan trắc thực theo phiên, vòng phát lại, trạm và giờ đích. Ô PM2.5 trả về `null` giữ nguyên trạng thái thiếu khi hiển thị và khi đối chiếu.
+
+### Đối chiếu với đề Dự án 3
+
+| Trang trong đề | Mã nguồn tương ứng |
+|---|---|
+| 4–10, 23 | `training/prepare.py` đọc dữ liệu UCI. `backend/features.py` dùng chung giữa huấn luyện và dự báo, với lag đến 24 giờ, rolling từ các giờ trước và nhãn PM2.5 ở giờ kế tiếp. |
+| 12–20 | `training/train.py` và `backend/models.py` triển khai Random Forest, Voting, Stacking và baseline lag 1. Các mô hình được đánh giá theo thời gian bằng MAE, RMSE và R², chung và theo trạm. Tệp mô hình và kết quả nằm trong `artifacts/`. |
+| 21–28, 36–43 | `backend/consumer.py` lấy lịch sử và kết nối WebSocket với Dự án 3-0. `database/store.py` lưu quan trắc, checkpoint và dự báo theo phiên. `backend/service.py` nạp mô hình và `backend/main.py` cung cấp Forecast API cùng trạng thái khởi động. |
+| 29–31, 44–46 | FastAPI phục vụ HTML tĩnh, JavaScript, Chart.js và Forecast API cùng origin theo `render.yaml`. Dashboard gọi API mỗi 5 giây để cập nhật quan trắc, dự báo và sai số. |
+
+Các điều chỉnh so với đoạn mẫu gồm tách cấu trúc thành `backend/`, `frontend/` và `database/`; dùng SQL cho cửa sổ quan trắc và lịch sử; giới hạn điền giá trị từ quá khứ ở 2 giờ; và dùng dự báo ngoài mẫu theo cửa sổ tăng dần để huấn luyện tầng Ridge. Các siêu tham số được lưu trong mã huấn luyện và metadata. Giao diện HTML tĩnh đáp ứng bố cục cùng Web Service. Phần bản đồ 2D/3D, phát lại, phân tích đỉnh và Identity Center mở rộng các mô đun sẵn có.
 
 ## Dữ liệu và mô hình
 
@@ -93,7 +104,7 @@ Kiểm thử realtime dùng SQLite tạm theo mặc định. Đặt `DA3_SMOKE_D
 
 ## Nghiên cứu dự báo
 
-Mở `/nghien-cuu` từ menu **Nghiên cứu**. Phần này dùng tập test UCI đóng băng, từ 01/09/2016 đến 28/02/2017, với 48.902 mẫu hợp lệ. Giờ phát lại dùng giờ Bắc Kinh và độc lập với phiên quan trắc đang phát.
+Mở tab **Phát lại** hoặc **Mô hình** để vào `/nghien-cuu`. Phần này dùng tập test UCI đóng băng, từ 01/09/2016 đến 28/02/2017, với 48.902 mẫu hợp lệ. Giờ phát lại dùng giờ Bắc Kinh và độc lập với phiên quan trắc đang phát.
 
 - **Phát lại theo giờ** hiển thị những số đo đã đến tại giờ đang xem và dự báo Stacking trước một giờ. Tua đến giờ đích để đối chiếu. Mở phần dữ liệu đầu vào để xem PM2.5, lag, trung bình trượt và khí tượng mà mô hình dùng. Chọn **Tải CSV của trạm** để xuất các cặp đối chiếu trong tập test.
 - **Phát hiện đỉnh** đếm phát hiện đúng, bỏ sót và báo nhầm theo ngưỡng người xem chọn. Sự kiện được tính theo từng cặp trạm–giờ đích có nhãn hợp lệ. Chọn một giờ bỏ sót để chuyển về đúng giờ phát dự báo.
@@ -118,7 +129,7 @@ Trang **Tổng quan** dùng ranh giới thành phố từ [geoBoundaries CHN ADM
 
 Lớp màu nội suy PM2.5 từ các trạm có dữ liệu bằng trọng số theo khoảng cách và giảm độ đậm ở vùng xa trạm. Chuyển giữa quan trắc và dự báo trước một giờ để xem hai lớp dữ liệu từ Forecast API. Tất cả mốc giờ trên dashboard dùng giờ Bắc Kinh (UTC+8).
 
-Góc nhìn 3D thể hiện độ cao cột tuyến tính theo PM2.5, với thang chiều cao tự cập nhật theo lô dữ liệu đang xem. Các dải màu dùng để phân biệt nồng độ trên bản đồ. Dấu xám biểu thị thiếu số đo. Có thể đổi về 2D, xoay hoặc đặt lại góc nhìn, và mở trang **Các trạm** từ danh sách hoặc điểm trên bản đồ. Phần nền bản đồ là mặt ranh giới, còn độ cao cột biểu diễn nồng độ, không phải địa hình.
+Góc nhìn 3D thể hiện độ cao cột tuyến tính theo PM2.5, với thang chiều cao tự cập nhật theo lô dữ liệu đang xem. Các dải màu phân biệt nồng độ và dấu xám biểu thị thiếu số đo. Lăn chuột để phóng vào khu vực đang trỏ hoặc trở lại toàn cảnh. Chọn trạm trên bản đồ hoặc trong danh sách rồi mở **Chi tiết** để xem số đo và sai số theo giờ. Độ cao cột biểu diễn PM2.5.
 
 ## Triển khai Render
 

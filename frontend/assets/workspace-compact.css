@@ -14,9 +14,9 @@
   line-height: 1.4;
 }
 .workspace-rail { padding: 20px 11px 14px; gap: 25px; }
-.workspace-brand { gap: 9px; }
-.workspace-brand strong { font-size: 1.8rem; }
-.workspace-mark { width: 20px; height: 17px; }
+.workspace-brand { gap: 8px; }
+.workspace-brand strong { font-size: 1rem; line-height: 1.22; letter-spacing: -.015em; }
+.workspace-mark { width: 20px; height: 17px; flex: none; }
 .workspace-mark::after { width: 17px; top: 10px; }
 .workspace-nav { gap: 3px; }
 .workspace-nav a { padding: 9px 10px; gap: 8px; }
@@ -127,7 +127,6 @@
 @media (max-width: 800px) {
   .workspace-rail { padding: 8px 12px; gap: 6px; }
   .workspace-brand { padding: 0; }
-  .workspace-brand strong { font-size: 1.4rem; }
   .workspace-nav a { padding: 7px 3px; gap: 4px; }
   .workspace-nav a span { width: auto; }
   .workspace-content { padding-top: 9px; }

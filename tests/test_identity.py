@@ -37,8 +37,10 @@ def test_login_state_exchange_and_logout(tmp_path):
     origin = {"Origin": auth.origin}
     with TestClient(create_app(store=store, consume=False, identity=auth),
                     base_url=auth.origin, follow_redirects=False) as client:
-        assert "Đăng nhập DA3" in client.get("/").text
-        assert "Đăng nhập DA3" in client.get("/nghien-cuu").text
+        for path in ("/", "/nghien-cuu"):
+            login_page = client.get(path).text
+            assert "Đăng nhập | Dự báo chất lượng không khí realtime" in login_page
+            assert 'href="/auth/start"' in login_page
         assert client.get("/api/v1/research").status_code == 401
         assert client.get("/static/index.html").status_code == 404
         assert client.get("/api/v1/dashboard").status_code == 401
