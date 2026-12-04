@@ -47,10 +47,17 @@ def test_login_state_exchange_and_logout(tmp_path):
         assert client.get("/health").status_code == 200
         start = client.get("/auth/start")
         assert start.status_code == 307
-        assert "HttpOnly" in start.headers["set-cookie"] and "Secure" in start.headers["set-cookie"]
         portal = urlsplit(start.headers["location"])
-        assert portal.path == "/login.html"
-        params.update(parse_qs(portal.query))
+        assert portal.path == "/login.html" and not portal.query
+        assert "da3_login" not in client.cookies
+        assert client.get("/auth/launch").headers["location"] == "/"
+        assert client.get("/auth/launch", headers={"Referer": f"{auth.portal}.evil.test/"}).headers["location"] == "/"
+        portal_click = {"Referer": auth.portal + "/"}
+        launch = client.get("/auth/launch", headers=portal_click)
+        assert "HttpOnly" in launch.headers["set-cookie"] and "Secure" in launch.headers["set-cookie"]
+        launch_url = urlsplit(launch.headers["location"])
+        assert launch_url.path == "/"
+        params.update(parse_qs(launch_url.query))
         assert params["app"] == ["da3"]
         body = {"state": params["state"][0], "code": "a" * 43}
         assert client.post("/auth/exchange", json=body, headers={"Origin": "https://wrong.example.org"}).status_code == 403
@@ -71,7 +78,7 @@ def test_login_state_exchange_and_logout(tmp_path):
         assert client.post("/auth/logout").status_code == 403
 
         def log_in_again():
-            portal = urlsplit(client.get("/auth/start").headers["location"])
+            portal = urlsplit(client.get("/auth/launch", headers=portal_click).headers["location"])
             params.update(parse_qs(portal.query))
             assert client.post("/auth/exchange", json={**body, "state": params["state"][0]}, headers=origin).status_code == 200
 

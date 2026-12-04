@@ -94,6 +94,24 @@ def start(request: Request):
     if len(auth.secret) < 32:
         return auth.page("login-unavailable.html", 503)
     auth.revoke_session(request)
+    # A plain portal sign-in returns to the user's profile.
+    response = RedirectResponse(f"{auth.portal}/login.html", headers={"Cache-Control": "no-store"})
+    auth.clear_cookie(response, SESSION)
+    auth.clear_cookie(response, ATTEMPT)
+    return response
+
+
+@router.get("/launch")
+def launch(request: Request):
+    auth = request.app.state.auth
+    if not auth.enabled:
+        return RedirectResponse("/dashboard")
+    # The profile link sends only the configured portal's origin as its referrer.
+    if not request.headers.get("referer", "").startswith(auth.portal + "/"):
+        return RedirectResponse("/", headers={"Cache-Control": "no-store"})
+    if len(auth.secret) < 32:
+        return auth.page("login-unavailable.html", 503)
+    auth.revoke_session(request)
     state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     now = int(time.time())
     with auth.store.connection() as conn:
@@ -101,8 +119,7 @@ def start(request: Request):
         conn.execute(auth.store.sql("INSERT INTO login_attempt VALUES (?, ?, ?)"), (hashed(state), verifier, now + 600))
     challenge = base64.urlsafe_b64encode(sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     params = urlencode({"app": "da3", "state": state, "code_challenge": challenge, "origin": auth.origin})
-    # The portal's login form clears its cached session and authenticates by password.
-    response = RedirectResponse(f"{auth.portal}/login.html?{params}", headers={"Cache-Control": "no-store"})
+    response = RedirectResponse(f"{auth.portal}/?{params}", headers={"Cache-Control": "no-store"})
     auth.clear_cookie(response, SESSION)
     auth.set_cookie(response, ATTEMPT, state, 600)
     return response
