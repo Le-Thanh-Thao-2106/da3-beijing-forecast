@@ -66,9 +66,17 @@ def create_app(store=None, service=None, consume=True, identity=None):
     @app.middleware("http")
     async def protect_dashboard(request, call_next):
         auth = request.app.state.auth
-        is_page = request.url.path in {"/", "/nghien-cuu", "/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
+        dashboard_page = request.url.path in {"/dashboard", "/nghien-cuu"}
+        is_page = dashboard_page or request.url.path in {"/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
         protected = is_page or request.url.path.startswith("/api/")
         if auth.enabled and protected:
+            if dashboard_page:
+                fetch_site = request.headers.get("sec-fetch-site")
+                internal = fetch_site == "same-origin" if fetch_site else (
+                    request.headers.get("referer", "").startswith(auth.origin + "/")
+                )
+                if not internal:
+                    return await run_in_threadpool(auth.login_page, request)
             if not await run_in_threadpool(auth.user, request):
                 if is_page:
                     return auth.page("login.html")
@@ -76,6 +84,8 @@ def create_app(store=None, service=None, consume=True, identity=None):
                                     headers={"Cache-Control": "no-store"})
             response = await call_next(request)
             response.headers["Cache-Control"] = "no-store"
+            if dashboard_page:
+                response.headers["Referrer-Policy"] = "same-origin"
             return response
         return await call_next(request)
 
@@ -104,6 +114,13 @@ def create_app(store=None, service=None, consume=True, identity=None):
         return event, forecasts
 
     @app.get("/", include_in_schema=False)
+    def entry(request: Request):
+        auth = request.app.state.auth
+        if auth.enabled:
+            return auth.login_page(request)
+        return dashboard()
+
+    @app.get("/dashboard", include_in_schema=False)
     def dashboard():
         return FileResponse(FRONTEND / "index.html")
 

@@ -137,7 +137,7 @@ Góc nhìn 3D thể hiện độ cao cột tuyến tính theo PM2.5, với thang
 
 ## Đăng nhập dùng chung Identity Center
 
-Identity Center hiện xác thực email và mật khẩu qua máy chủ tài khoản BreastCare. DA3 dùng cùng tài khoản qua một luồng mã dùng một lần, với quyền cấp riêng theo ứng dụng. Trình duyệt chuyển tới Identity Center để nhập mật khẩu. DA3 chỉ nhận mã, mã định danh tài khoản và tên hiển thị. Cookie DA3 dùng HttpOnly và tự hết hạn cùng hoặc trước phiên cấp quyền. Đăng xuất ở DA3 xóa phiên của DA3.
+Identity Center xác thực email và mật khẩu qua máy chủ tài khoản BreastCare. DA3 dùng cùng tài khoản qua một luồng mã dùng một lần, với quyền cấp riêng theo ứng dụng. Mỗi lần mở lại liên kết dự án, DA3 hủy phiên trước và dẫn tới biểu mẫu đăng nhập chung. Sau khi xác thực, phiên mới dùng để di chuyển giữa các tab trong DA3. DA3 nhận mã, mã định danh tài khoản và tên hiển thị. Cookie DA3 dùng HttpOnly, tồn tại trong phiên trình duyệt và vẫn có thời hạn ở máy chủ. Đăng xuất ở DA3 xóa phiên của DA3.
 
 - Local demo chạy với `DA3_AUTH_REQUIRED=false`. Bản Render bật xác thực và giữ `/health` truy cập được để Render kiểm tra dịch vụ. Dashboard, Swagger và các API dưới `/api/` yêu cầu phiên DA3.
 - Cập nhật cả ba nguồn trước khi xác thực từ xa. Thư mục `integration/` chứa bridge và lệnh áp dụng cho snapshot gốc của Identity Center và BreastCare. Hai thư mục bên cạnh trên máy đã được cập nhật. Nếu cần áp dụng lên hai checkout mới, chạy:

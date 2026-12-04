@@ -58,15 +58,27 @@ class Identity:
         if request.headers.get("origin") != self.origin:
             raise HTTPException(403, "Yêu cầu đăng nhập phải đến từ DA3.")
 
-    def set_cookie(self, response, key, value, seconds):
+    def set_cookie(self, response, key, value, seconds=None):
         response.set_cookie(key, value, max_age=seconds, secure=self.secure, httponly=True, samesite="lax")
 
     def clear_cookie(self, response, key):
         response.delete_cookie(key, secure=self.secure, httponly=True, samesite="lax")
 
-    def page(self, file, status=200):
+    def revoke_session(self, request):
+        cookie = request.cookies.get(SESSION, "")
+        if TOKEN.fullmatch(cookie):
+            with self.store.connection() as conn:
+                conn.execute(self.store.sql("DELETE FROM login_session WHERE token_hash = ?"), (hashed(cookie),))
+
+    def login_page(self, request):
+        self.revoke_session(request)
+        response = self.page("login.html")
+        self.clear_cookie(response, SESSION)
+        return response
+
+    def page(self, file, status=200, referrer_policy="no-referrer"):
         return FileResponse(self.frontend / file, status_code=status, headers={
-            "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+            "Cache-Control": "no-store", "Referrer-Policy": referrer_policy,
             "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         })
 
@@ -81,6 +93,7 @@ def start(request: Request):
         return RedirectResponse("/")
     if len(auth.secret) < 32:
         return auth.page("login-unavailable.html", 503)
+    auth.revoke_session(request)
     state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     now = int(time.time())
     with auth.store.connection() as conn:
@@ -88,14 +101,16 @@ def start(request: Request):
         conn.execute(auth.store.sql("INSERT INTO login_attempt VALUES (?, ?, ?)"), (hashed(state), verifier, now + 600))
     challenge = base64.urlsafe_b64encode(sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     params = urlencode({"app": "da3", "state": state, "code_challenge": challenge, "origin": auth.origin})
-    response = RedirectResponse(f"{auth.portal}/?{params}", headers={"Cache-Control": "no-store"})
+    # The portal's login form clears its cached session and authenticates by password.
+    response = RedirectResponse(f"{auth.portal}/login.html?{params}", headers={"Cache-Control": "no-store"})
+    auth.clear_cookie(response, SESSION)
     auth.set_cookie(response, ATTEMPT, state, 600)
     return response
 
 
 @router.get("/callback")
 def callback(request: Request):
-    return request.app.state.auth.page("auth-callback.html")
+    return request.app.state.auth.page("auth-callback.html", referrer_policy="same-origin")
 
 
 @router.post("/exchange")
@@ -137,7 +152,7 @@ async def exchange(request: Request, body: Handoff):
         conn.execute(auth.store.sql("DELETE FROM login_session WHERE expires_at <= ?"), (now,))
         conn.execute(auth.store.sql("INSERT INTO login_session VALUES (?, ?, ?, ?)"), (hashed(token), account, name[:160], expires))
     response = JSONResponse({"ok": True}, headers={"Cache-Control": "no-store"})
-    auth.set_cookie(response, SESSION, token, expires - now)
+    auth.set_cookie(response, SESSION, token)
     auth.clear_cookie(response, ATTEMPT)
     return response
 
@@ -152,10 +167,7 @@ def me(request: Request):
 def logout(request: Request):
     auth = request.app.state.auth
     auth.check_origin(request)
-    cookie = request.cookies.get(SESSION, "")
-    if TOKEN.fullmatch(cookie):
-        with auth.store.connection() as conn:
-            conn.execute(auth.store.sql("DELETE FROM login_session WHERE token_hash = ?"), (hashed(cookie),))
+    auth.revoke_session(request)
     response = RedirectResponse("/", status_code=303, headers={"Cache-Control": "no-store"})
     auth.clear_cookie(response, SESSION)
     return response

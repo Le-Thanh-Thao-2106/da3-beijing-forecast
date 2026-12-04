@@ -10,7 +10,7 @@ async function exchange() {
     signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) throw new Error();
-  location.replace("/");
+  location.replace("/dashboard#tong-quan");
 }
 
 exchange().catch(() => {

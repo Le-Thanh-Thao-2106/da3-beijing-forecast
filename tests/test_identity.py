@@ -48,18 +48,41 @@ def test_login_state_exchange_and_logout(tmp_path):
         start = client.get("/auth/start")
         assert start.status_code == 307
         assert "HttpOnly" in start.headers["set-cookie"] and "Secure" in start.headers["set-cookie"]
-        params.update(parse_qs(urlsplit(start.headers["location"]).query))
+        portal = urlsplit(start.headers["location"])
+        assert portal.path == "/login.html"
+        params.update(parse_qs(portal.query))
         assert params["app"] == ["da3"]
         body = {"state": params["state"][0], "code": "a" * 43}
         assert client.post("/auth/exchange", json=body, headers={"Origin": "https://wrong.example.org"}).status_code == 403
         assert client.post("/auth/exchange", json={**body, "state": "b" * 43}, headers=origin).status_code == 401
         result = client.post("/auth/exchange", json=body, headers=origin)
         assert result.status_code == 200
-        assert "HttpOnly" in result.headers.get_list("set-cookie")[0]
+        session_cookie = result.headers.get_list("set-cookie")[0]
+        assert "HttpOnly" in session_cookie and "Secure" in session_cookie
+        assert "Max-Age" not in session_cookie and "expires=" not in session_cookie.lower()
         assert client.post("/auth/exchange", json=body, headers=origin).status_code == 401
         assert exchanges == ["a" * 43]
         assert client.get("/auth/me").json()["user"]["account_id"] == "existing-identity-user"
         assert client.get("/api/v1/dashboard").status_code == 200
+        same_origin = {"Sec-Fetch-Site": "same-origin"}
+        for path in ("/dashboard", "/nghien-cuu"):
+            assert 'class="workspace"' in client.get(path, headers=same_origin).text
+        assert 'class="workspace"' in client.get("/dashboard", headers={"Referer": auth.origin + "/auth/callback"}).text
         assert client.post("/auth/logout").status_code == 403
+
+        def log_in_again():
+            portal = urlsplit(client.get("/auth/start").headers["location"])
+            params.update(parse_qs(portal.query))
+            assert client.post("/auth/exchange", json={**body, "state": params["state"][0]}, headers=origin).status_code == 200
+
+        previous_token = client.cookies.get("da3_session")
+        assert 'href="/auth/start"' in client.get("/").text
+        assert client.get("/api/v1/dashboard", headers={"Cookie": f"da3_session={previous_token}"}).status_code == 401
+        for path in ("/dashboard", "/nghien-cuu"):
+            log_in_again()
+            assert 'href="/auth/start"' in client.get(path, headers={"Sec-Fetch-Site": "none"}).text
+            assert client.get("/api/v1/dashboard").status_code == 401
+
+        log_in_again()
         assert client.post("/auth/logout", headers=origin).status_code == 303
         assert client.get("/api/v1/dashboard").status_code == 401
