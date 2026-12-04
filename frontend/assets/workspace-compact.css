@@ -55,6 +55,21 @@
   background: #ffffffec; border: 1px solid #c6dbd0; border-radius: 6px; cursor: pointer; color: var(--ink);
 }
 #map-zoom { position: absolute; top: 8px; right: 8px; font-size: .82rem; padding-inline: 8px; }
+.zoom-controls {
+  position: absolute; top: 8px; left: 44px; display: flex; align-items: center;
+  border: 1px solid #c6dbd0; border-radius: 7px; background: #fff;
+}
+.zoom-controls button {
+  min-width: 32px; height: 30px; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: #214a3f; cursor: pointer; font-size: 1.2rem;
+}
+.zoom-controls button:hover:not(:disabled) { background: #e3f1e9; }
+.zoom-controls button:disabled { color: #8ba198; cursor: default; }
+.zoom-controls output { min-width: 37px; text-align: center; font-size: .8rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+#beijing-map:focus-visible { outline: 2px solid #1f7664; outline-offset: -3px; }
+@media (pointer: coarse) {
+  .zoom-controls button { min-width: 44px; height: 44px; }
+}
 .map-pin { left: 8px; right: auto; bottom: 8px; max-width: calc(100% - 16px); padding: 6px 8px; gap: 3px 7px; display: flex; flex-wrap: wrap; background: #fffffff4; align-items: center; }
 .map-pin strong { font-size: .87rem; }
 .map-pin span { padding-left: 6px; border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; }

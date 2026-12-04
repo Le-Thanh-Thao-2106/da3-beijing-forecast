@@ -57,13 +57,18 @@
             </div>
           </header>
           <div class="map-stage" id="map-stage">
-            <canvas id="beijing-map" role="img" aria-label="Bản đồ Bắc Kinh và các cột PM2.5. Danh sách bên cạnh có cùng dữ liệu và có thể dùng bàn phím." aria-describedby="map-guide"></canvas>
+            <canvas id="beijing-map" role="img" tabindex="0" aria-label="Bản đồ Bắc Kinh và các cột PM2.5. Danh sách bên cạnh có cùng dữ liệu và có thể dùng bàn phím." aria-describedby="map-zoom-help map-guide"></canvas>
             <div class="map-labels" id="map-labels" aria-label="Tên trạm trên bản đồ" hidden></div>
             <p id="map-message" role="status">Đang tải bản đồ…</p>
             <div class="map-rotation" id="map-rotation">
               <button type="button" id="rotate-left" aria-label="Xoay bản đồ sang trái">↶</button>
               <button type="button" id="rotate-right" aria-label="Xoay bản đồ sang phải">↷</button>
               <button type="button" id="reset-map" aria-label="Đặt lại góc nhìn">⌂</button>
+            </div>
+            <div class="zoom-controls" id="zoom-controls" role="group" aria-label="Thu phóng bản đồ 3D" hidden>
+              <button id="zoom-out" type="button" aria-label="Thu nhỏ" disabled>−</button>
+              <output id="zoom-value" aria-label="Mức thu phóng">100%</output>
+              <button id="zoom-in" type="button" aria-label="Phóng to">+</button>
             </div>
             <button id="map-zoom" type="button" hidden>Phóng to trung tâm</button>
             <div class="map-pin" id="map-pin" hidden>
@@ -84,6 +89,7 @@
             <span><i class="level low"></i>Thấp &lt;35</span><span><i class="level mid"></i>Vừa phải 35–&lt;75</span>
             <span><i class="level high"></i>Xấu ≥75</span><span><i class="level missing"></i>Thiếu số đo</span><span>µg/m³</span>
           </div>
+          <p class="map-meta" id="map-zoom-help">Trong chế độ 3D, lăn chuột lên để phóng to, lăn xuống để xem toàn cảnh. Có thể dùng nút + và −.</p>
           <p class="map-meta" id="map-guide">Màu nền là nội suy từ trạm. Các mức PM2.5 dùng ngưỡng minh họa của DA3.</p>
           <p class="map-meta"><a href="https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM3/">geoBoundaries</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://doi.org/10.5194/acp-22-11089-2022-supplement">Tọa độ trạm</a></p>
         </section>

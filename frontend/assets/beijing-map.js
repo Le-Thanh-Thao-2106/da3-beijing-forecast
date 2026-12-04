@@ -2,6 +2,7 @@
   "use strict";
 
   const INITIAL_ANGLE = -.28;
+  const MAX_ZOOM = 5;
   const PALETTE = {
     low: { light: "#8feed7", face: "#168a76", shade: "#116859" },
     mid: { light: "#ffdc89", face: "#d59925", shade: "#a76c13" },
@@ -22,10 +23,16 @@
     const nameLayer = button("map-labels");
     const nameButtons = new Map();
     const stationDetails = new Map();
+    const zoomIn = button("zoom-in");
+    const zoomOut = button("zoom-out");
+    const zoomValue = button("zoom-value");
     const overview = { rows: new Map(), selected: null, stations: null, rings: null };
     let angle = INITIAL_ANGLE;
     let flat = false;
     let zoomed = false;
+    let zoom3d = 1;
+    let shiftX = 0;
+    let shiftY = 0;
     let picking = [];
     let drag = null;
     let frameHandle = 0;
@@ -163,13 +170,15 @@
       const capHeights = [...overview.stations].map(([name, point]) =>
         plan(point)[1] * tilt - altitude(overview.rows.get(name)?.pm25));
       const minY = Math.min(...ys, ...capHeights);
-      const wide = width >= 630 && !(zoomed && flat);
+      const fullWidth = width >= 630 && !(zoomed && flat);
+      const wide = fullWidth && (flat || zoom3d === 1);
+      const magnification = flat ? 1 : zoom3d;
       const scale = zoomed && flat
         ? Math.min((width - 50) / .35, (height - 54) / .23)
-        : Math.min((width - (wide ? 248 : 48)) / (maxX - minX), (height - 43) / (maxY - minY));
+        : magnification * Math.min((width - (fullWidth ? 248 : 48)) / (maxX - minX), (height - 43) / (maxY - minY));
       const center = zoomed && flat ? overview.cityCenter : [(maxX + minX) / 2, (maxY + minY) / (2 * tilt)];
-      const offsetX = width / 2 - center[0] * scale;
-      const offsetY = height / 2 - center[1] * tilt * scale;
+      const offsetX = width / 2 - center[0] * scale + (flat ? 0 : shiftX);
+      const offsetY = height / 2 - center[1] * tilt * scale + (flat ? 0 : shiftY);
       const project = (point, z = 0) => {
         const [x, depth] = plan(point);
         return [offsetX + x * scale, offsetY + (depth * tilt - z) * scale];
@@ -316,6 +325,7 @@
         if (x < 0 || x > width || y < 0 || y > height) continue;
         const clear = ([cx, cy]) => cx > 14 && cx < width - 14 && cy > 14 && cy < height - 16
           && !(cy < 44 && cx > width - 118)
+          && !(!flat && cy < 62 && cx > 33 && cx < 181)
           && !occupied.some(([ox, oy]) => Math.hypot(cx - ox, cy - oy) < 23)
           && !picking.some(({ tip: [tx, ty], radius }) => Math.hypot(cx - tx, cy - ty) < radius + 11);
         const candidates = [1, 1.7, 2.6].flatMap((scale) => offsets.map(([dx, dy]) => [x + dx * scale, y + dy * scale]));
@@ -340,6 +350,27 @@
       }
       nameLayer.hidden = !wide;
       if (wide) showNameLabels(width, height);
+      if (!flat && zoom3d >= 1.9) {
+        const labels = [];
+        context.font = "650 11px system-ui";
+        context.textAlign = "left";
+        for (const { name, badge } of [...picking].sort((a, b) => Number(b.selected) - Number(a.selected))) {
+          if (!badge) continue;
+          const [x, y] = badge;
+          if (y < 62 || y > height - 51) continue;
+          const length = context.measureText(name).width;
+          const start = [x + 13, x - 13 - length].find((left) => left >= 8 && left + length <= width - 8
+            && !occupied.some(([bx, by]) => Math.abs(by - y) < 13 && bx + 11 > left && bx - 11 < left + length)
+            && !labels.some(([lx, ly, size]) => Math.abs(ly - y) < 13 && lx + size + 4 > left && lx - 4 < left + length));
+          if (start === undefined) continue;
+          labels.push([start, y, length]);
+          context.lineWidth = 3;
+          context.strokeStyle = "#f6fffa";
+          context.strokeText(name, start, y);
+          context.fillStyle = "#133e33";
+          context.fillText(name, start, y);
+        }
+      }
       canvas.dataset.visibleStations = String(wide ? picking.length : occupied.length);
       const compass = [25, 37];
       const north = plan([0, -1]);
@@ -403,16 +434,72 @@
       button("map-zoom").hidden = !flat;
       button("map-zoom").setAttribute("aria-pressed", String(zoomed));
       button("map-zoom").textContent = zoomed ? "Toàn Bắc Kinh" : "Phóng to trung tâm";
+      button("zoom-controls").hidden = flat || !overview.rings;
       button("map-caption").textContent = flat ? "16 quận · Chọn trạm để xem vị trí" : "16 quận · 12 trạm · Chiều cao cột theo PM2.5";
-      button("map-scale").textContent = flat ? "Chọn điểm để xem trạm." : `Kéo để xoay · 0–${number.format(limit)} µg/m³`;
+      updateZoom();
+    }
+
+    function updateZoom() {
+      const percent = Math.round(zoom3d * 100) + "%";
+      if (zoomValue.textContent !== percent) zoomValue.textContent = percent;
+      zoomOut.disabled = zoom3d === 1;
+      zoomIn.disabled = zoom3d === MAX_ZOOM;
+      canvas.dataset.zoom = String(zoom3d);
+      const gesture = zoom3d === 1 ? "Kéo để xoay" : "Kéo để di chuyển";
+      button("map-scale").textContent = flat ? "Chọn điểm để xem trạm." : `${gesture} · 0–${number.format(limit)} µg/m³`;
       requestDraw();
+    }
+
+    function pan(x, y) {
+      const boundX = (zoom3d - 1) * stage.clientWidth / 2;
+      const boundY = (zoom3d - 1) * stage.clientHeight / 2;
+      shiftX = Math.max(-boundX, Math.min(boundX, x));
+      shiftY = Math.max(-boundY, Math.min(boundY, y));
+    }
+
+    function zoomTo(value, x = stage.clientWidth / 2, y = stage.clientHeight / 2) {
+      if (flat || !overview.rings) return false;
+      const next = Math.max(1, Math.min(MAX_ZOOM, value));
+      if (next === zoom3d) return false;
+      const factor = next / zoom3d;
+      zoom3d = next;
+      // Keep the ground point under the pointer fixed as the view scales.
+      pan(factor * shiftX + (1 - factor) * (x - stage.clientWidth / 2),
+        factor * shiftY + (1 - factor) * (y - stage.clientHeight / 2));
+      updateZoom();
+      return true;
     }
 
     button("map-3d").addEventListener("click", () => setView(false));
     button("map-2d").addEventListener("click", () => setView(true));
     button("rotate-left").addEventListener("click", () => setView(false, angle - Math.PI / 10));
     button("rotate-right").addEventListener("click", () => setView(false, angle + Math.PI / 10));
-    button("reset-map").addEventListener("click", () => setView(flat, INITIAL_ANGLE));
+    button("reset-map").addEventListener("click", () => {
+      zoomTo(1);
+      setView(flat, INITIAL_ANGLE);
+    });
+    zoomIn.addEventListener("click", () => zoomTo(zoom3d * 1.28));
+    zoomOut.addEventListener("click", () => zoomTo(zoom3d / 1.28));
+    stage.addEventListener("wheel", (event) => {
+      if (flat || event.ctrlKey || event.metaKey || !event.deltaY) return;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.clientHeight : 1;
+      const delta = Math.max(-160, Math.min(160, event.deltaY * unit));
+      const rect = canvas.getBoundingClientRect();
+      if (zoomTo(zoom3d * Math.exp(-delta / 430), event.clientX - rect.left, event.clientY - rect.top)) {
+        event.preventDefault();
+      }
+    }, { passive: false });
+    canvas.addEventListener("keydown", (event) => {
+      if (flat || event.ctrlKey || event.metaKey || event.altKey) return;
+      const arrows = { ArrowLeft: [36, 0], ArrowRight: [-36, 0], ArrowUp: [0, 36], ArrowDown: [0, -36] };
+      if (event.key === "+" || event.key === "=") zoomTo(zoom3d * 1.28);
+      else if (event.key === "-") zoomTo(zoom3d / 1.28);
+      else if (arrows[event.key] && zoom3d > 1) {
+        pan(shiftX + arrows[event.key][0], shiftY + arrows[event.key][1]);
+        requestDraw();
+      } else return;
+      event.preventDefault();
+    });
     button("map-zoom").addEventListener("click", () => {
       zoomed = !zoomed;
       setView(true);
@@ -431,16 +518,18 @@
     button("map-pin-detail").addEventListener("click", () => { if (overview.selected) openStation(overview.selected); });
     canvas.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
-      drag = { x: event.clientX, angle, moved: false };
+      drag = { x: event.clientX, y: event.clientY, angle, shiftX, shiftY, moved: false };
       canvas.setPointerCapture(event.pointerId);
     });
     canvas.addEventListener("pointermove", (event) => {
       if (!drag || flat) return;
-      const shift = event.clientX - drag.x;
-      if (Math.abs(shift) <= 3 && !drag.moved) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if ((zoom3d > 1 ? Math.hypot(dx, dy) : Math.abs(dx)) <= 3 && !drag.moved) return;
       drag.moved = true;
       canvas.classList.add("is-dragging");
-      angle = drag.angle + shift * .012;
+      if (zoom3d > 1) pan(drag.shiftX + dx, drag.shiftY + dy);
+      else angle = drag.angle + dx * .012;
       requestDraw();
     });
     canvas.addEventListener("pointerup", (event) => {
