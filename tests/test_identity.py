@@ -48,8 +48,12 @@ def test_login_state_exchange_and_logout(tmp_path):
         start = client.get("/auth/start")
         assert start.status_code == 307
         portal = urlsplit(start.headers["location"])
-        assert portal.path == "/login.html" and not portal.query
-        assert "da3_login" not in client.cookies
+        assert portal.path == "/"
+        direct = parse_qs(portal.query)
+        assert direct["app"] == ["da3"]
+        assert direct["origin"] == [auth.origin]
+        assert len(direct["code_challenge"][0]) == 43
+        assert client.cookies.get("da3_login") == direct["state"][0]
         assert client.get("/auth/launch").headers["location"] == "/"
         assert client.get("/auth/launch", headers={"Referer": f"{auth.portal}.evil.test/"}).headers["location"] == "/"
         portal_click = {"Referer": auth.portal + "/"}

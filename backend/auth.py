@@ -88,17 +88,9 @@ router = APIRouter(prefix="/auth", include_in_schema=False)
 
 @router.get("/start")
 def start(request: Request):
-    auth = request.app.state.auth
-    if not auth.enabled:
+    if not request.app.state.auth.enabled:
         return RedirectResponse("/")
-    if len(auth.secret) < 32:
-        return auth.page("login-unavailable.html", 503)
-    auth.revoke_session(request)
-    # A plain portal sign-in returns to the user's profile.
-    response = RedirectResponse(f"{auth.portal}/login.html", headers={"Cache-Control": "no-store"})
-    auth.clear_cookie(response, SESSION)
-    auth.clear_cookie(response, ATTEMPT)
-    return response
+    return begin_handoff(request)
 
 
 @router.get("/launch")
@@ -106,9 +98,13 @@ def launch(request: Request):
     auth = request.app.state.auth
     if not auth.enabled:
         return RedirectResponse("/dashboard")
-    # The profile link sends only the configured portal's origin as its referrer.
     if not request.headers.get("referer", "").startswith(auth.portal + "/"):
         return RedirectResponse("/", headers={"Cache-Control": "no-store"})
+    return begin_handoff(request)
+
+
+def begin_handoff(request: Request):
+    auth = request.app.state.auth
     if len(auth.secret) < 32:
         return auth.page("login-unavailable.html", 503)
     auth.revoke_session(request)
