@@ -42,8 +42,18 @@ async def profile_data(request: Request):
 @router.get("/api/v1/admin")
 async def administration_data(request: Request, search: str = Query("", max_length=100),
                               offset: int = Query(0, ge=0, le=10000)):
-    return JSONResponse(await workspace_data(request, "admin", search.strip(), offset),
-                        headers={"Cache-Control": "no-store"})
+    from backend.activity import activity_counts
+
+    data = await workspace_data(request, "admin", search.strip(), offset)
+    users = data["users"]
+    totals, counts = await run_in_threadpool(
+        activity_counts, request.app.state.auth.store, [user["id"] for user in users if user.get("id")],
+    )
+    data["activity_totals"] = totals
+    for user in users:
+        stats = counts.get(user.pop("id", None), {})
+        user.update(sessions=stats.get("sessions", 0), actions=stats.get("actions", 0))
+    return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/tai-khoan", include_in_schema=False)

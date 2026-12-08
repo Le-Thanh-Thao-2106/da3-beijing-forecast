@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
+from backend.activity import router as activity_router
 from backend.account_workspace import ACCOUNT_PAGES, router as workspace_router
 from backend.auth import Identity, router as auth_router
 from backend.consumer import Consumer
@@ -56,6 +57,7 @@ def create_app(store=None, service=None, consume=True, identity=None):
     app.mount("/static", StaticFiles(directory=FRONTEND / "assets"), name="static")
     app.include_router(auth_router)
     app.include_router(workspace_router)
+    app.include_router(activity_router)
     app.include_router(research_router)
 
     @app.exception_handler(RequestValidationError)

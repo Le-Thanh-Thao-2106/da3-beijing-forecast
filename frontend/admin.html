@@ -8,9 +8,9 @@
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/workspace.css">
   <link rel="stylesheet" href="/static/workspace-compact.css">
-  <link rel="stylesheet" href="/static/account-pages.css?v=2">
+  <link rel="stylesheet" href="/static/account-pages.css?v=3">
   <script src="/static/workspace.js?v=account-1" defer></script>
-  <script src="/static/account-pages.js?v=2" defer></script>
+  <script src="/static/account-pages.js?v=3" defer></script>
 </head>
 <body class="workspace">
   <a class="skip-link" href="#main">Đến nội dung chính</a>
@@ -34,15 +34,18 @@
     </div>
   </aside>
   <main id="main" class="workspace-content account-page account-admin">
-    <header class="workspace-intro"><h1>Quản trị hệ thống</h1><p>Người dùng và kết quả đánh giá mô hình DA3.</p></header>
+    <header class="workspace-intro"><h1>Quản trị hệ thống</h1><p>Theo dõi phiên sử dụng, thao tác của người dùng và kết quả đánh giá mô hình DA3.</p></header>
     <div class="account-grid admin-overview">
       <article class="panel account-card"><h2>Tài khoản được cấp quyền</h2><strong class="account-metric" id="member-count">—</strong></article>
+      <article class="panel account-card"><h2>Phiên có hoạt động</h2><strong class="account-metric" id="session-count">—</strong></article>
+      <article class="panel account-card"><h2>Thao tác ghi nhận</h2><strong class="account-metric" id="action-count">—</strong></article>
       <article class="panel account-card"><h2>Lượt đánh giá mô hình</h2><strong class="account-metric" id="experiment-count">—</strong></article>
     </div>
     <section class="panel account-card admin-data" aria-label="Dữ liệu DA3">
       <div class="admin-tabs" role="group" aria-label="Chọn bảng dữ liệu DA3">
         <button type="button" id="admin-users-tab" aria-pressed="true" aria-controls="admin-users-panel" data-admin-view="members">Người dùng</button>
-        <button type="button" id="admin-runs-tab" aria-pressed="false" aria-controls="admin-runs-panel" data-admin-view="runs">Lịch sử đánh giá</button>
+        <button type="button" id="admin-activity-tab" aria-pressed="false" aria-controls="admin-activity-panel" data-admin-view="activity">Lịch sử hoạt động</button>
+        <button type="button" id="admin-runs-tab" aria-pressed="false" aria-controls="admin-runs-panel" data-admin-view="runs">Đánh giá mô hình</button>
       </div>
       <p id="admin-status" class="account-note" role="status">Đang tải dữ liệu DA3…</p>
       <section id="admin-users-panel" data-admin-panel="members" aria-labelledby="admin-users-tab">
@@ -52,11 +55,21 @@
           <button class="account-primary" type="submit">Tìm kiếm</button>
         </form>
         <div class="account-table">
-          <table><thead><tr><th scope="col">Tài khoản</th><th scope="col">Vai trò</th><th scope="col">Ngày đăng ký</th></tr></thead><tbody id="member-rows"></tbody></table>
+          <table><thead><tr><th scope="col">Tài khoản</th><th scope="col">Vai trò</th><th scope="col">Ngày đăng ký</th><th scope="col">Số phiên</th><th scope="col">Số thao tác</th></tr></thead><tbody id="member-rows"></tbody></table>
         </div>
         <div class="account-actions admin-pagination" id="admin-pagination" hidden>
           <button class="outline-button" id="members-back" type="button" disabled>Trang trước</button>
           <button class="outline-button" id="members-next" type="button" disabled>Trang sau</button>
+        </div>
+      </section>
+      <section id="admin-activity-panel" aria-labelledby="admin-activity-tab" hidden>
+        <p id="admin-activity-status" class="account-note" role="status"></p>
+        <div class="account-table">
+          <table><thead><tr><th scope="col">Người dùng</th><th scope="col">Thời điểm (giờ Việt Nam)</th><th scope="col">Hoạt động</th></tr></thead><tbody id="admin-activity-rows"></tbody></table>
+        </div>
+        <div class="account-actions admin-pagination">
+          <button class="outline-button" id="admin-activity-back" type="button" disabled>Trang trước</button>
+          <button class="outline-button" id="admin-activity-next" type="button" disabled>Trang sau</button>
         </div>
       </section>
       <section id="admin-runs-panel" data-admin-panel="runs" aria-labelledby="admin-runs-tab" hidden>

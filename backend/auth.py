@@ -4,11 +4,13 @@ import re
 import secrets
 import time
 from hashlib import sha256
+from html import escape
+from typing import Literal
 from urllib.parse import urlencode, urlsplit
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
@@ -119,8 +121,11 @@ def begin_handoff(request: Request):
         conn.execute(auth.store.sql("INSERT INTO login_attempt VALUES (?, ?, ?)"), (hashed(state), verifier, now + 600))
     challenge = base64.urlsafe_b64encode(sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     params = {"app": "da3", "state": state, "code_challenge": challenge, "origin": auth.origin}
-    if request.cookies.get(REAUTH) == "1":
+    reauth = request.cookies.get(REAUTH, "")
+    if reauth == "1" or re.fullmatch(r"[0-9]{13}", reauth):
         params["prompt"] = "login"
+        if reauth != "1":
+            params["reauth_after"] = reauth
     response = RedirectResponse(f"{auth.portal}/?{urlencode(params)}", headers={"Cache-Control": "no-store"})
     auth.clear_cookie(response, SESSION)
     auth.set_cookie(response, ATTEMPT, state, 600)
@@ -187,14 +192,29 @@ def leave_project(request: Request, mode: str):
     auth = request.app.state.auth
     auth.check_origin(request)
     auth.revoke_session(request)
-    query = urlencode({"app": "da3", "mode": mode})
-    response = RedirectResponse(f"{auth.portal}/session-exit.html?{query}", status_code=303, headers={
-        "Cache-Control": "no-store", "Referrer-Policy": "origin",
-    })
+    response = RedirectResponse(f"/auth/left/{mode}", status_code=303, headers={"Cache-Control": "no-store"})
     auth.clear_cookie(response, SESSION)
     auth.clear_cookie(response, ATTEMPT)
-    auth.set_cookie(response, REAUTH, "1")
+    auth.set_cookie(response, REAUTH, str(time.time_ns() // 1_000_000))
     return response
+
+
+@router.get("/left/{mode}")
+def signed_out_bridge(request: Request, mode: Literal["logout", "switch"]):
+    auth = request.app.state.auth
+    if request.headers.get("sec-fetch-site") != "same-origin" or not request.cookies.get(REAUTH):
+        return RedirectResponse("/", status_code=303, headers={"Cache-Control": "no-store"})
+    query = urlencode({"app": "da3", "mode": mode})
+    destination = escape(f"{auth.portal}/session-exit.html?{query}", quote=True)
+    return HTMLResponse(
+        '<!doctype html><html lang="vi"><meta charset="utf-8"><title>Identity Center</title>'
+        '<script src="/static/session-exit.js" defer></script>'
+        f'<p><a id="identity-exit" href="{destination}">Tiếp tục với Identity Center</a></p></html>',
+        headers={
+            "Cache-Control": "no-store", "Referrer-Policy": "origin",
+            "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+        },
+    )
 
 
 @router.post("/logout")

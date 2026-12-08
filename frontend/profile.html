@@ -8,9 +8,10 @@
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/workspace.css">
   <link rel="stylesheet" href="/static/workspace-compact.css">
-  <link rel="stylesheet" href="/static/account-pages.css?v=2">
+  <link rel="stylesheet" href="/static/account-pages.css?v=3">
   <script src="/static/workspace.js?v=account-1" defer></script>
-  <script src="/static/account-pages.js?v=2" defer></script>
+  <script src="/static/account-pages.js?v=3" defer></script>
+  <script src="/static/activity.js" defer></script>
 </head>
 <body class="workspace">
   <a class="skip-link" href="#main">Đến nội dung chính</a>
@@ -73,6 +74,13 @@
         </div>
       </section>
     </div>
+    <section class="panel account-card recent-activity" aria-labelledby="activity-heading">
+      <header class="account-panel-heading"><span class="account-emblem" aria-hidden="true">↺</span><h2 id="activity-heading">Hoạt động gần đây</h2></header>
+      <p id="profile-activity-status" class="account-note" role="status"></p>
+        <div class="account-table">
+          <table><thead><tr><th scope="col">Người dùng</th><th scope="col">Thời điểm (giờ Việt Nam)</th><th scope="col">Hoạt động</th></tr></thead><tbody id="profile-activity-rows"></tbody></table>
+        </div>
+    </section>
   </main>
 </body>
 </html>

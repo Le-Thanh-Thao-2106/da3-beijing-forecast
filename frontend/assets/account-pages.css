@@ -82,6 +82,8 @@
 }
 .password-input input { padding-right: 66px; }
 .password-input button { position: absolute; inset: 2px 3px 2px auto; min-width: 53px; border: 0; border-radius: 6px; background: transparent; color: var(--account-primary); font: inherit; font-weight: 650; }
+.admin-overview { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+.recent-activity { margin-top: 20px; }
 .admin-overview h2 { color: var(--account-note); font-size: .97rem; font-weight: 600; }
 .admin-overview .account-metric { display: block; margin-top: 7px; color: var(--account-ink); }
 .admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--account-line); padding-bottom: 11px; }

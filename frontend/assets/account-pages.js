@@ -68,6 +68,7 @@ async function showProfile() {
     byId("profile-session").textContent = "Đang hoạt động";
     setupPasswordForm();
     setAvatar(data.profile);
+    void loadActivity("profile-activity", "/api/v1/activity");
   } catch (error) { status.textContent = error.message; }
 }
 
@@ -109,6 +110,19 @@ function roleCell(isAdmin) {
 
 function showAdmin() {
   adminSections();
+  const activityBack = byId("admin-activity-back");
+  const activityNext = byId("admin-activity-next");
+  let activityOffset = 0;
+  async function loadAdminActivity(page) {
+    activityBack.disabled = activityNext.disabled = true;
+    const result = await loadActivity("admin-activity", "/api/v1/admin/activity", page);
+    if (result) activityOffset = page;
+    activityBack.disabled = activityOffset === 0;
+    activityNext.disabled = !result?.has_more || activityOffset >= 10000;
+  }
+  byId("admin-activity-tab").addEventListener("click", () => void loadAdminActivity(0));
+  activityBack.addEventListener("click", () => void loadAdminActivity(Math.max(0, activityOffset - 50)));
+  activityNext.addEventListener("click", () => void loadAdminActivity(activityOffset + 50));
   const status = byId("admin-status");
   const next = byId("members-next");
   const back = byId("members-back");
@@ -134,9 +148,11 @@ function showAdmin() {
       offset = page;
       byId("member-count").textContent = metric(data.user_count);
       byId("experiment-count").textContent = metric(data.experiment_count);
+      byId("session-count").textContent = metric(data.activity_totals?.sessions);
+      byId("action-count").textContent = metric(data.activity_totals?.actions);
       tableRows("member-rows", data.users.map(user => [
-        userNameCell(user), roleCell(user.is_admin), dateLabel(user.created_at),
-      ]), "Không tìm thấy tài khoản.", 3);
+        userNameCell(user), roleCell(user.is_admin), dateLabel(user.created_at), metric(user.sessions), metric(user.actions),
+      ]), "Không tìm thấy tài khoản.", 5);
       tableRows("experiment-rows", data.experiments.map(run => [run.title, dateLabel(run.recorded_at),
         metric(run.metrics?.mae), metric(run.metrics?.rmse), metric(run.metrics?.r2)]), "Chưa có kết quả đánh giá.", 5);
       status.textContent = "";
@@ -158,6 +174,49 @@ function showAdmin() {
   next.addEventListener("click", () => void load(offset + 25));
   back.addEventListener("click", () => void load(Math.max(0, offset - 25)));
   void load(0);
+}
+
+const activityLabels = {
+  overview: "Mở tổng quan",
+  stations: "Mở danh sách trạm",
+  replay: "Mở trang phát lại",
+  peaks: "Mở trang phát hiện đỉnh",
+  models: "Mở trang mô hình",
+  profile: "Mở hồ sơ",
+  guide: "Mở hướng dẫn",
+  select_station: "Chọn trạm quan trắc",
+  history_range: "Đổi khoảng thời gian",
+  download_csv: "Yêu cầu tải CSV",
+  map_layer: "Đổi lớp dữ liệu trên bản đồ",
+  replay_play: "Phát hoặc tạm dừng dữ liệu",
+  replay_jump: "Chọn mốc giờ phát lại",
+  replay_step: "Chuyển giờ phát lại",
+  evaluate_peaks: "Gửi yêu cầu đánh giá đỉnh PM2.5",
+  model_filter: "Đổi chế độ xem kết quả mô hình",
+};
+const activityDate = new Intl.DateTimeFormat("vi-VN", {
+  timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "medium",
+});
+
+async function loadActivity(prefix, endpoint, offset = 0) {
+  const notice = byId(prefix + "-status");
+  notice.textContent = "Đang tải lịch sử…";
+  try {
+    const result = await fetch(endpoint + "?offset=" + offset, {
+      cache: "no-store", signal: AbortSignal.timeout(25000),
+    });
+    if (!result.ok) throw new Error();
+    const data = await result.json();
+    tableRows(prefix + "-rows", data.events.map(event => [
+      event.display_name, activityDate.format(new Date(event.recorded_at)),
+      activityLabels[event.action] || "Thao tác DA3",
+    ]), "Chưa có hoạt động được ghi nhận.", 3);
+    notice.textContent = "";
+    return data;
+  } catch {
+    notice.textContent = "Chưa tải được lịch sử hoạt động.";
+    return null;
+  }
 }
 
 if (byId("profile-card")) void showProfile();

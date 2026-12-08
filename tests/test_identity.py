@@ -97,7 +97,11 @@ def test_login_state_exchange_and_logout(tmp_path):
         log_in_again()
         logout = client.post("/auth/logout", headers=origin)
         assert logout.status_code == 303
-        assert logout.headers["location"] == auth.portal + "/session-exit.html?app=da3&mode=logout"
+        assert logout.headers["location"] == "/auth/left/logout"
+        assert client.get(logout.headers["location"], headers={"Sec-Fetch-Site": "cross-site"}).status_code == 303
+        bridge = client.get(logout.headers["location"], headers=same_origin)
+        assert auth.portal + "/session-exit.html?app=da3&amp;mode=logout" in bridge.text
+        assert bridge.headers["referrer-policy"] == "origin"
         assert client.get("/api/v1/dashboard").status_code == 401
         next_login = client.get("/auth/start")
         assert parse_qs(urlsplit(next_login.headers["location"]).query)["prompt"] == ["login"]
@@ -107,7 +111,10 @@ def test_login_state_exchange_and_logout(tmp_path):
         log_in_again()
         switched = client.post("/auth/switch-account", headers=origin)
         assert switched.status_code == 303
-        assert switched.headers["location"] == auth.portal + "/session-exit.html?app=da3&mode=switch"
+        assert switched.headers["location"] == "/auth/left/switch"
+        assert client.get(switched.headers["location"], headers={"Sec-Fetch-Site": "cross-site"}).status_code == 303
+        bridge = client.get(switched.headers["location"], headers=same_origin)
+        assert auth.portal + "/session-exit.html?app=da3&amp;mode=switch" in bridge.text
         assert client.get("/api/v1/dashboard").status_code == 401
         assert parse_qs(urlsplit(client.get("/auth/start").headers["location"]).query)["prompt"] == ["login"]
 
@@ -205,3 +212,64 @@ def test_da3_password_update_uses_session_and_revokes_local_sessions(tmp_path):
         assert len(calls) == 2
         with store.connection() as db:
             assert db.execute("SELECT count(*) FROM login_session").fetchone()[0] == 0
+
+
+
+def test_durable_activity_and_admin_counts(tmp_path):
+    from backend.auth import hashed
+
+    store = Store(None, tmp_path / "activity.sqlite3")
+    admin = "administrator"
+    member = "ordinary-user"
+
+    def authority(request):
+        body = json.loads(request.content)
+        assert body["account_id"] in {admin, member}
+        assert request.url.path == "/account/portal/da3/workspace"
+        if body["view"] == "profile":
+            return httpx.Response(200, json={"is_admin": body["account_id"] == admin})
+        assert body["account_id"] == admin
+        return httpx.Response(200, json={
+            "users": [{"id": member}, {"id": admin}], "experiments": [{"title": "Voting"}],
+        })
+
+    auth = Identity(store, FRONTEND, enabled=True, origin="https://da3.example.org",
+                    portal="https://identity.example.org", authority="https://identity-api.example.org",
+                    secret="fixture-only-identity-key-" * 2, transport=httpx.MockTransport(authority))
+    with TestClient(create_app(store=store, consume=False, identity=auth), base_url=auth.origin) as client:
+        def record(action, token=None, origin=auth.origin, **extra):
+            headers = {"Origin": origin}
+            if token:
+                headers["Cookie"] = "da3_session=" + token
+            return client.post("/api/v1/activity", json={"action": action, **extra}, headers=headers)
+
+        assert record("overview").status_code == 401
+        first, second, admin_token = (letter * 43 for letter in "abc")
+        with store.connection() as db:
+            db.executemany("INSERT INTO login_session VALUES (?, ?, ?, ?)", [
+                (hashed(token), account, name, int(time.time()) + 3600)
+                for token, account, name in [
+                    (first, member, "Người dùng"), (second, member, "Người dùng"),
+                    (admin_token, admin, "Quản trị"),
+                ]
+            ])
+        assert record("overview", first, origin="https://other.example.org").status_code == 403
+        assert record("overview", first, account_id=admin).status_code == 422
+        assert record("unknown", first).status_code == 422
+        assert record("overview", first).status_code == 204
+        assert record("select_station", first).status_code == 204
+        assert record("replay", second).status_code == 204
+        assert record("models", admin_token).status_code == 204
+        member_headers = {"Cookie": "da3_session=" + second}
+        member_history = client.get("/api/v1/activity", headers=member_headers)
+        assert member_history.headers["cache-control"] == "no-store"
+        assert {event["action"] for event in member_history.json()["events"]} == {"overview", "select_station", "replay"}
+        assert client.get("/api/v1/admin/activity", headers=member_headers).status_code == 403
+        admin_headers = {"Cookie": "da3_session=" + admin_token}
+        history = client.get("/api/v1/admin/activity", headers=admin_headers).json()["events"]
+        assert len(history) == 4
+        assert all(set(row) == {"display_name", "recorded_at", "action"} for row in history)
+        overview = client.get("/api/v1/admin", headers=admin_headers).json()
+        assert overview["activity_totals"] == {"sessions": 3, "actions": 4}
+        assert overview["users"] == [{"sessions": 2, "actions": 3}, {"sessions": 1, "actions": 1}]
+        assert overview["experiments"] == [{"title": "Voting"}]

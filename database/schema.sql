@@ -43,3 +43,14 @@ CREATE TABLE IF NOT EXISTS login_session (
     display_name TEXT NOT NULL,
     expires_at BIGINT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS da3_activity (
+    event_id TEXT PRIMARY KEY,
+    account_id TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    activity_session TEXT NOT NULL,
+    action TEXT NOT NULL,
+    recorded_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS da3_activity_date ON da3_activity (recorded_at, event_id);
+CREATE INDEX IF NOT EXISTS da3_activity_owner_date ON da3_activity (account_id, recorded_at, event_id);
