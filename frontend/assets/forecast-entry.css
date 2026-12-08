@@ -1,125 +1,124 @@
 :root {
-    color-scheme: light;
-    font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
-    background: #f0f3ef;
-    color: #23372f;
+    color-scheme: light dark;
+    --clay: light-dark(#edf2ee, #101b18);
+    --pane: light-dark(#f4faf6ed, #192a23ed);
+    --border: light-dark(#cedfd6, #334a40);
+    --ink: light-dark(#173930, #e8f6ef);
+    --secondary: light-dark(#486a60, #adcbbd);
+    --accent: light-dark(#24634e, #98d5ba);
+    --accent-hover: light-dark(#194937, #b9e3cf);
+    --on-accent: light-dark(#fff, #142f24);
+    --photo-underlay: #405c6b;
+    --photo-shade: #101f22dd;
+    color: var(--ink);
+    background: var(--clay);
+    font-family: "Segoe UI", system-ui, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; min-width: 0; }
-
-.entry {
-    max-width: 1440px;
-    margin: clamp(14px, 5vw, 76px) auto;
-    width: min(100% - clamp(24px, 8vw, 144px), 1440px);
-    border-radius: 24px;
-    overflow: hidden;
-    box-shadow: 0 12px 40px #284d3b1c;
-}
-
-.entry-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 56px;
-    padding: 8px clamp(20px, 4vw, 54px);
-    background: #214338;
-    color: #fffbf5;
-    font-size: 0.95rem;
-    font-weight: 650;
-}
-.entry-mark {
+body {
+    margin: 0;
+    min-height: 100svh;
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
-    border: 1px solid #ffffff40;
-    border-radius: 8px;
-    font-size: 1.2rem;
+    padding: clamp(16px, 4vw, 56px);
 }
 
-.entry-hero {
+.entry-window {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(17.5rem, 28%);
-    align-items: start;
-    gap: clamp(18px, 4vw, 64px);
-    isolation: isolate;
-    position: relative;
-    min-height: clamp(520px, 52vw, 690px);
-    padding: clamp(28px, 5vw, 72px);
-    background: #4b626a;
+    grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr);
+    width: min(100%, 1160px);
+    min-height: clamp(480px, 54vw, 650px);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--pane);
+    box-shadow: 0 12px 38px #17141a26;
 }
 
-.entry-photo {
+.entry-illustration {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    padding: clamp(21px, 4vw, 50px);
+    background: var(--photo-underlay);
+    color: #fffef9;
+}
+.entry-illustration img, .entry-illustration::after {
     position: absolute;
-    z-index: -2;
     inset: 0;
     width: 100%;
     height: 100%;
+}
+.entry-illustration img {
+    z-index: -2;
     object-fit: cover;
-    object-position: 43% 50%;
+    object-position: 49% center;
 }
-
-.entry-hero::before {
-    position: absolute;
-    z-index: -1;
-    inset: 0;
+.entry-illustration::after {
     content: "";
-    background: linear-gradient(135deg, #112932ad, #11293200 54%);
+    z-index: -1;
+    background: linear-gradient(180deg, transparent 36%, var(--photo-shade));
 }
-
-.entry-intro { color: #fffbf6; }
-.entry-intro h1, .entry-card h2 {
-    font-family: Georgia, "Times New Roman", serif;
+.entry-illustration p {
+    max-width: 18ch;
     margin: 0;
-    line-height: 1.08;
+    font: 700 clamp(1.6rem, 3.7vw, 3rem)/1.13 Georgia, "Times New Roman", serif;
     text-wrap: balance;
 }
-.entry-intro h1 { font-size: clamp(2.4rem, 6vw, 5rem); }
-.entry-intro p { margin: 12px 0 0; font-size: clamp(1rem, 2vw, 1.3rem); }
 
-.entry-card {
-    align-self: center;
-    padding: clamp(24px, 3vw, 44px);
-    border: 1px solid #fffafa;
-    border-radius: 20px;
-    background: #fff9f4;
-    box-shadow: 0 10px 28px #22362d21;
+.entry-signin { display: grid; align-content: center; padding: clamp(26px, 5vw, 62px); }
+.entry-content { width: 100%; max-width: 410px; margin-inline: auto; }
+.entry-app {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 21px;
+    font-weight: 650;
+    line-height: 1.4;
 }
-
-.entry-card h2 { color: #214338; font-size: clamp(1.85rem, 3vw, 2.45rem); }
-.entry-card p { margin: 14px 0 22px; color: #465a51; line-height: 1.55; }
+.entry-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 34px;
+    height: 34px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--accent);
+    font-size: 1.2rem;
+}
+.entry-icon.health::before { content: "+"; }
+.entry-icon.air::before { content: "≈"; }
+.entry-content h1 {
+    margin: 0;
+    font: 700 clamp(2rem, 4vw, 3.25rem)/1.1 Georgia, "Times New Roman", serif;
+}
+.entry-description {
+    margin: 14px 0 23px;
+    color: var(--secondary);
+    line-height: 1.6;
+}
 .entry-action {
     display: grid;
     place-items: center;
-    padding: 12px 16px;
     min-height: 48px;
-    border-radius: 10px;
-    background: #28604e;
-    color: #fffaf7;
-    font-weight: 650;
-    font-size: 0.95rem;
+    border-radius: 999px;
+    padding: 12px 16px;
     text-align: center;
-    line-height: 1.35;
     text-decoration: none;
+    line-height: 1.35;
+    font-weight: 650;
+    color: var(--on-accent);
+    background: var(--accent);
 }
-.entry-action:hover { background: #204d3e; }
-.entry-action:focus-visible { outline: 3px solid #28604e; outline-offset: 4px; }
+.entry-action:hover { background: var(--accent-hover); }
+.entry-action:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 
-@media (max-width: 680px) {
-    .entry { width: calc(100% - 24px); border-radius: 16px; }
-    .entry-hero {
-        grid-template-columns: 1fr;
-        grid-template-rows: minmax(220px, 50vw) auto;
-        gap: 0;
-        min-height: 0;
-        padding: 0;
-        background: #fff9f4;
-    }
-    .entry-photo, .entry-hero::before { height: max(220px, 50vw); }
-    .entry-photo { object-position: 42% 60%; }
-    .entry-intro { padding: 22px; }
-    .entry-intro h1 { max-width: 100%; font-size: clamp(2rem, 7vw, 3rem); }
-    .entry-intro p { margin-top: 6px; }
-    .entry-card { border: 0; border-radius: 0; box-shadow: none; }
+@media (max-width: 640px) {
+    body { padding: 12px; }
+    .entry-window { grid-template-columns: 1fr; min-height: 0; border-radius: 16px; }
+    .entry-illustration { min-height: clamp(210px, 56vw, 335px); }
+    .entry-signin { padding: clamp(20px, 6vw, 34px); }
+    .entry-app { margin-bottom: 14px; }
 }
