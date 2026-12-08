@@ -8,9 +8,9 @@
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/workspace.css">
   <link rel="stylesheet" href="/static/workspace-compact.css">
-  <link rel="stylesheet" href="/static/account-pages.css?v=3">
+  <link rel="stylesheet" href="/static/account-pages.css?v=4">
   <script src="/static/workspace.js?v=account-1" defer></script>
-  <script src="/static/account-pages.js?v=3" defer></script>
+  <script src="/static/account-pages.js?v=4" defer></script>
 </head>
 <body class="workspace">
   <a class="skip-link" href="#main">Đến nội dung chính</a>
@@ -63,6 +63,10 @@
         </div>
       </section>
       <section id="admin-activity-panel" aria-labelledby="admin-activity-tab" hidden>
+        <div class="account-actions activity-filter">
+          <p><strong>Người dùng</strong> <span id="activity-account">Tất cả</span></p>
+          <button id="activity-clear-filter" class="outline-button" type="button" hidden>Xem tất cả người dùng</button>
+        </div>
         <p id="admin-activity-status" class="account-note" role="status"></p>
         <div class="account-table">
           <table><thead><tr><th scope="col">Người dùng</th><th scope="col">Thời điểm (giờ Việt Nam)</th><th scope="col">Hoạt động</th></tr></thead><tbody id="admin-activity-rows"></tbody></table>

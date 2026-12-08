@@ -51,7 +51,7 @@ async def administration_data(request: Request, search: str = Query("", max_leng
     )
     data["activity_totals"] = totals
     for user in users:
-        stats = counts.get(user.pop("id", None), {})
+        stats = counts.get(user.get("id"), {})
         user.update(sessions=stats.get("sessions", 0), actions=stats.get("actions", 0))
     return JSONResponse(data, headers={"Cache-Control": "no-store"})
 

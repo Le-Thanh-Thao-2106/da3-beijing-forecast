@@ -1,6 +1,6 @@
 import asyncio
 import os
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from backend.activity import router as activity_router
+from backend.activity import mirror_activity, router as activity_router
 from backend.account_workspace import ACCOUNT_PAGES, router as workspace_router
 from backend.auth import Identity, router as auth_router
 from backend.consumer import Consumer
@@ -44,14 +44,16 @@ def create_app(store=None, service=None, consume=True, identity=None):
             os.getenv("OBSERVATION_HTTP_URL", f"https://{SOURCE}").rstrip("/"),
             os.getenv("OBSERVATION_WS_URL", f"wss://{SOURCE}").rstrip("/"),
         )
-        task = asyncio.create_task(app.state.consumer.run()) if consume else None
+        tasks = [asyncio.create_task(app.state.consumer.run())] if consume else []
+        if consume and app.state.auth.enabled and len(app.state.auth.secret) >= 32:
+            tasks.append(asyncio.create_task(mirror_activity(app.state.auth)))
         try:
             yield
         finally:
-            if task:
+            for task in tasks:
                 task.cancel()
-                with suppress(asyncio.CancelledError):
-                    await task
+            if tasks:
+                await asyncio.gather(*tasks, return_exceptions=True)
 
     app = FastAPI(title="Beijing Air Quality Forecast", version="1.0.0", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=FRONTEND / "assets"), name="static")

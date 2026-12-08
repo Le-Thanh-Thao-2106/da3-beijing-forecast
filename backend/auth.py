@@ -3,6 +3,7 @@ import os
 import re
 import secrets
 import time
+from datetime import datetime
 from hashlib import sha256
 from html import escape
 from typing import Literal
@@ -17,6 +18,7 @@ TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 ATTEMPT = "da3_login"
 SESSION = "da3_session"
 REAUTH = "da3_require_login"
+LEGACY_SIGNOUT_CUTOFF_MS = str(int(datetime.fromisoformat("2026-12-09T00:07:00+07:00").timestamp() * 1000))
 
 
 def hashed(value):
@@ -124,8 +126,7 @@ def begin_handoff(request: Request):
     reauth = request.cookies.get(REAUTH, "")
     if reauth == "1" or re.fullmatch(r"[0-9]{13}", reauth):
         params["prompt"] = "login"
-        if reauth != "1":
-            params["reauth_after"] = reauth
+        params["reauth_after"] = LEGACY_SIGNOUT_CUTOFF_MS if reauth == "1" else reauth
     response = RedirectResponse(f"{auth.portal}/?{urlencode(params)}", headers={"Cache-Control": "no-store"})
     auth.clear_cookie(response, SESSION)
     auth.set_cookie(response, ATTEMPT, state, 600)

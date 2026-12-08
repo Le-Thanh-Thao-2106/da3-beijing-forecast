@@ -243,7 +243,7 @@ def test_durable_activity_and_admin_counts(tmp_path):
                 headers["Cookie"] = "da3_session=" + token
             return client.post("/api/v1/activity", json={"action": action, **extra}, headers=headers)
 
-        assert record("overview").status_code == 401
+        assert record("history_range").status_code == 401
         first, second, admin_token = (letter * 43 for letter in "abc")
         with store.connection() as db:
             db.executemany("INSERT INTO login_session VALUES (?, ?, ?, ?)", [
@@ -253,17 +253,17 @@ def test_durable_activity_and_admin_counts(tmp_path):
                     (admin_token, admin, "Quản trị"),
                 ]
             ])
-        assert record("overview", first, origin="https://other.example.org").status_code == 403
-        assert record("overview", first, account_id=admin).status_code == 422
+        assert record("history_range", first, origin="https://other.example.org").status_code == 403
+        assert record("history_range", first, account_id=admin).status_code == 422
         assert record("unknown", first).status_code == 422
-        assert record("overview", first).status_code == 204
+        assert record("history_range", first).status_code == 204
         assert record("select_station", first).status_code == 204
-        assert record("replay", second).status_code == 204
-        assert record("models", admin_token).status_code == 204
+        assert record("replay_play", second).status_code == 204
+        assert record("model_filter", admin_token).status_code == 204
         member_headers = {"Cookie": "da3_session=" + second}
         member_history = client.get("/api/v1/activity", headers=member_headers)
         assert member_history.headers["cache-control"] == "no-store"
-        assert {event["action"] for event in member_history.json()["events"]} == {"overview", "select_station", "replay"}
+        assert {event["action"] for event in member_history.json()["events"]} == {"history_range", "select_station", "replay_play"}
         assert client.get("/api/v1/admin/activity", headers=member_headers).status_code == 403
         admin_headers = {"Cookie": "da3_session=" + admin_token}
         history = client.get("/api/v1/admin/activity", headers=admin_headers).json()["events"]
@@ -271,5 +271,5 @@ def test_durable_activity_and_admin_counts(tmp_path):
         assert all(set(row) == {"display_name", "recorded_at", "action"} for row in history)
         overview = client.get("/api/v1/admin", headers=admin_headers).json()
         assert overview["activity_totals"] == {"sessions": 3, "actions": 4}
-        assert overview["users"] == [{"sessions": 2, "actions": 3}, {"sessions": 1, "actions": 1}]
+        assert overview["users"] == [{"id": member, "sessions": 2, "actions": 3}, {"id": admin, "sessions": 1, "actions": 1}]
         assert overview["experiments"] == [{"title": "Voting"}]

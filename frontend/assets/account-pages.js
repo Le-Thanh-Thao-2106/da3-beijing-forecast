@@ -90,9 +90,14 @@ function tableRows(id, rows, empty, columns) {
   }
 }
 
-function userNameCell(user) {
+function userNameCell(user, openActivity) {
   const entry = document.createDocumentFragment();
-  const name = document.createElement("strong");
+  const name = document.createElement(user.id ? "button" : "strong");
+  if (user.id) {
+    name.type = "button";
+    name.className = "activity-account-link";
+    name.addEventListener("click", () => openActivity(user));
+  }
   const email = document.createElement("span");
   name.textContent = user.full_name || "Người dùng";
   email.textContent = user.email || "—";
@@ -112,10 +117,26 @@ function showAdmin() {
   adminSections();
   const activityBack = byId("admin-activity-back");
   const activityNext = byId("admin-activity-next");
+  const activityTab = byId("admin-activity-tab");
+  const clearFilter = byId("activity-clear-filter");
   let activityOffset = 0;
+  let selectedAccount;
+  let activityRequest;
+  function setActivityAccount(user) {
+    selectedAccount = user;
+    byId("activity-account").textContent = user ? user.full_name || user.email : "Tất cả";
+    clearFilter.hidden = !user;
+    activityTab.click();
+    activityTab.focus();
+  }
+  clearFilter.addEventListener("click", () => setActivityAccount(undefined));
   async function loadAdminActivity(page) {
     activityBack.disabled = activityNext.disabled = true;
-    const result = await loadActivity("admin-activity", "/api/v1/admin/activity", page);
+    activityRequest?.abort();
+    const request = new AbortController();
+    activityRequest = request;
+    const result = await loadActivity("admin-activity", "/api/v1/admin/activity", page, selectedAccount?.id, request.signal);
+    if (request.signal.aborted) return;
     if (result) activityOffset = page;
     activityBack.disabled = activityOffset === 0;
     activityNext.disabled = !result?.has_more || activityOffset >= 10000;
@@ -151,7 +172,7 @@ function showAdmin() {
       byId("session-count").textContent = metric(data.activity_totals?.sessions);
       byId("action-count").textContent = metric(data.activity_totals?.actions);
       tableRows("member-rows", data.users.map(user => [
-        userNameCell(user), roleCell(user.is_admin), dateLabel(user.created_at), metric(user.sessions), metric(user.actions),
+        userNameCell(user, setActivityAccount), roleCell(user.is_admin), dateLabel(user.created_at), metric(user.sessions), metric(user.actions),
       ]), "Không tìm thấy tài khoản.", 5);
       tableRows("experiment-rows", data.experiments.map(run => [run.title, dateLabel(run.recorded_at),
         metric(run.metrics?.mae), metric(run.metrics?.rmse), metric(run.metrics?.r2)]), "Chưa có kết quả đánh giá.", 5);
@@ -198,15 +219,19 @@ const activityDate = new Intl.DateTimeFormat("vi-VN", {
   timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "medium",
 });
 
-async function loadActivity(prefix, endpoint, offset = 0) {
+async function loadActivity(prefix, endpoint, offset = 0, accountId, signal) {
   const notice = byId(prefix + "-status");
   notice.textContent = "Đang tải lịch sử…";
   try {
-    const result = await fetch(endpoint + "?offset=" + offset, {
-      cache: "no-store", signal: AbortSignal.timeout(25000),
+    const query = new URLSearchParams({ offset: String(offset) });
+    if (accountId) query.set("account_id", accountId);
+    const timeout = AbortSignal.timeout(25000);
+    const result = await fetch(endpoint + "?" + query, {
+      cache: "no-store", signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     if (!result.ok) throw new Error();
     const data = await result.json();
+    if (signal?.aborted) return null;
     tableRows(prefix + "-rows", data.events.map(event => [
       event.display_name, activityDate.format(new Date(event.recorded_at)),
       activityLabels[event.action] || "Thao tác DA3",
@@ -214,7 +239,7 @@ async function loadActivity(prefix, endpoint, offset = 0) {
     notice.textContent = "";
     return data;
   } catch {
-    notice.textContent = "Chưa tải được lịch sử hoạt động.";
+    if (!signal?.aborted) notice.textContent = "Chưa tải được lịch sử hoạt động.";
     return null;
   }
 }
