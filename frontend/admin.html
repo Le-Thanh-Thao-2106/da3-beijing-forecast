@@ -8,9 +8,9 @@
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/workspace.css">
   <link rel="stylesheet" href="/static/workspace-compact.css">
-  <link rel="stylesheet" href="/static/account-pages.css?v=1">
+  <link rel="stylesheet" href="/static/account-pages.css?v=2">
   <script src="/static/workspace.js?v=account-1" defer></script>
-  <script src="/static/account-pages.js?v=1" defer></script>
+  <script src="/static/account-pages.js?v=2" defer></script>
 </head>
 <body class="workspace">
   <a class="skip-link" href="#main">Đến nội dung chính</a>
@@ -33,27 +33,37 @@
       <form method="post" action="/auth/logout" id="account" hidden><button type="submit">Đăng xuất</button></form>
     </div>
   </aside>
-  <main id="main" class="workspace-content account-page">
-    <header class="workspace-intro"><h1>Quản trị hệ thống</h1></header>
-    <p id="admin-status" role="status">Đang tải dữ liệu DA3…</p>
-    <div class="account-grid">
+  <main id="main" class="workspace-content account-page account-admin">
+    <header class="workspace-intro"><h1>Quản trị hệ thống</h1><p>Người dùng và kết quả đánh giá mô hình DA3.</p></header>
+    <div class="account-grid admin-overview">
       <article class="panel account-card"><h2>Tài khoản được cấp quyền</h2><strong class="account-metric" id="member-count">—</strong></article>
-      <article class="panel account-card"><h2>Thí nghiệm DA3</h2><strong class="account-metric" id="experiment-count">—</strong></article>
+      <article class="panel account-card"><h2>Lượt đánh giá mô hình</h2><strong class="account-metric" id="experiment-count">—</strong></article>
     </div>
-    <section class="panel account-card" aria-labelledby="admin-users">
-      <h2 id="admin-users">Người dùng DA3</h2>
-      <form id="admin-search" class="account-actions"><label for="member-search">Tìm theo tên hoặc email</label>
-        <input id="member-search" type="search" maxlength="100"><button class="outline-button" type="submit">Tìm kiếm</button>
-      </form>
-      <div class="account-table"><table><thead><tr><th scope="col">Họ tên</th><th scope="col">Email</th><th scope="col">Vai trò</th><th scope="col">Ngày đăng ký</th></tr></thead><tbody id="member-rows"></tbody></table></div>
-      <div class="account-actions">
-        <button class="outline-button" id="members-back" type="button" disabled>Trang trước</button>
-        <button class="outline-button" id="members-next" type="button" disabled>Trang sau</button>
+    <section class="panel account-card admin-data" aria-label="Dữ liệu DA3">
+      <div class="admin-tabs" role="group" aria-label="Chọn bảng dữ liệu DA3">
+        <button type="button" id="admin-users-tab" aria-pressed="true" aria-controls="admin-users-panel" data-admin-view="members">Người dùng</button>
+        <button type="button" id="admin-runs-tab" aria-pressed="false" aria-controls="admin-runs-panel" data-admin-view="runs">Lịch sử đánh giá</button>
       </div>
-    </section>
-    <section class="panel account-card" aria-labelledby="admin-experiments">
-      <h2 id="admin-experiments">Lịch sử đánh giá mô hình DA3</h2>
-      <div class="account-table"><table><thead><tr><th scope="col">Mô hình</th><th scope="col">Ngày công bố</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">R²</th></tr></thead><tbody id="experiment-rows"></tbody></table></div>
+      <p id="admin-status" class="account-note" role="status">Đang tải dữ liệu DA3…</p>
+      <section id="admin-users-panel" data-admin-panel="members" aria-labelledby="admin-users-tab">
+        <form id="admin-search" class="account-actions">
+          <label for="member-search" class="account-sr">Tìm theo tên hoặc email</label>
+          <input id="member-search" type="search" maxlength="100" placeholder="Tìm theo tên hoặc email">
+          <button class="account-primary" type="submit">Tìm kiếm</button>
+        </form>
+        <div class="account-table">
+          <table><thead><tr><th scope="col">Tài khoản</th><th scope="col">Vai trò</th><th scope="col">Ngày đăng ký</th></tr></thead><tbody id="member-rows"></tbody></table>
+        </div>
+        <div class="account-actions admin-pagination" id="admin-pagination" hidden>
+          <button class="outline-button" id="members-back" type="button" disabled>Trang trước</button>
+          <button class="outline-button" id="members-next" type="button" disabled>Trang sau</button>
+        </div>
+      </section>
+      <section id="admin-runs-panel" data-admin-panel="runs" aria-labelledby="admin-runs-tab" hidden>
+        <div class="account-table admin-runs">
+          <table><thead><tr><th scope="col">Mô hình</th><th scope="col">Ngày công bố</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">R²</th></tr></thead><tbody id="experiment-rows"></tbody></table>
+        </div>
+      </section>
     </section>
   </main>
 </body>

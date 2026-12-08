@@ -147,3 +147,48 @@ def test_account_workspace_requires_session_and_admin_role(tmp_path):
         result = client.get("/api/v1/admin", params={"search": " Tên ", "offset": 25})
         assert result.json()["experiment_count"] == 6
         assert result.headers["cache-control"] == "no-store"
+
+
+def test_da3_password_update_uses_session_and_revokes_local_sessions(tmp_path):
+    from backend.auth import hashed
+
+    store = Store(None, tmp_path / "password.sqlite3")
+    account = "10000000-0000-4000-8000-000000000001"
+    secret = "test-only-da3-password-secret-" * 2
+    calls = []
+    correct = {"current_password": "fixture-current-pass", "password": "fixture-new-pass"}
+
+    def authority(request):
+        assert request.url.path == "/account/portal/da3/password"
+        assert request.headers["X-DA3-Client"] == secret
+        body = json.loads(request.content)
+        assert body["account_id"] == account
+        calls.append(body)
+        return httpx.Response(204 if body["current_password"] == correct["current_password"] else 400)
+
+    auth = Identity(store, FRONTEND, enabled=True, origin="https://da3.example.org",
+                    portal="https://identity.example.org", authority="https://identity-api.example.org",
+                    secret=secret, transport=httpx.MockTransport(authority))
+    with TestClient(create_app(store=store, consume=False, identity=auth),
+                    base_url=auth.origin, follow_redirects=False) as client:
+        headers = {"Origin": auth.origin}
+        assert client.post("/auth/password", json=correct, headers=headers).status_code == 401
+        for token in ("c" * 43, "d" * 43):
+            with store.connection() as db:
+                db.execute("INSERT INTO login_session VALUES (?, ?, ?, ?)",
+                           (hashed(token), account, "Tài khoản kiểm thử", int(time.time()) + 300))
+        client.cookies.set("da3_session", "c" * 43)
+        assert client.post("/auth/password", json=correct, headers={"Origin": "https://other.example.org"}).status_code == 403
+        data = {**correct, "password": "short"}
+        invalid = client.post("/auth/password", json=data, headers=headers)
+        assert invalid.status_code == 422
+        assert "fixture-current-pass" not in invalid.text and "short" not in invalid.text
+        assert not calls
+        assert client.post("/auth/password", json={**correct, "current_password": "wrong-credential"},
+                           headers=headers).status_code == 400
+        assert client.get("/auth/me").json()["user"]
+        changed = client.post("/auth/password", json=correct, headers=headers)
+        assert changed.status_code == 204 and changed.headers["cache-control"] == "no-store"
+        assert len(calls) == 2
+        with store.connection() as db:
+            assert db.execute("SELECT count(*) FROM login_session").fetchone()[0] == 0

@@ -65,6 +65,8 @@ async function showProfile() {
     byId("profile-role").textContent = data.is_admin ? "Quản trị viên DA3" : "Người dùng DA3";
     byId("profile-card").hidden = false;
     status.textContent = "";
+    byId("profile-session").textContent = "Đang hoạt động";
+    setupPasswordForm();
     setAvatar(data.profile);
   } catch (error) { status.textContent = error.message; }
 }
@@ -74,7 +76,11 @@ function tableRows(id, rows, empty, columns) {
   table.replaceChildren();
   for (const values of rows) {
     const row = table.insertRow();
-    for (const value of values) row.insertCell().textContent = value || "—";
+    for (const value of values) {
+      const cell = row.insertCell();
+      if (value instanceof Node) cell.append(value);
+      else cell.textContent = value || "—";
+    }
   }
   if (!rows.length) {
     const cell = table.insertRow().insertCell();
@@ -83,7 +89,26 @@ function tableRows(id, rows, empty, columns) {
   }
 }
 
+function userNameCell(user) {
+  const entry = document.createDocumentFragment();
+  const name = document.createElement("strong");
+  const email = document.createElement("span");
+  name.textContent = user.full_name || "Người dùng";
+  email.textContent = user.email || "—";
+  email.className = "account-name-subtitle";
+  entry.append(name, email);
+  return entry;
+}
+
+function roleCell(isAdmin) {
+  const element = document.createElement("span");
+  element.className = "account-pill";
+  element.textContent = isAdmin ? "Quản trị viên" : "Người dùng";
+  return element;
+}
+
 function showAdmin() {
+  adminSections();
   const status = byId("admin-status");
   const next = byId("members-next");
   const back = byId("members-back");
@@ -109,13 +134,15 @@ function showAdmin() {
       offset = page;
       byId("member-count").textContent = metric(data.user_count);
       byId("experiment-count").textContent = metric(data.experiment_count);
-      tableRows("member-rows", data.users.map(user => [user.full_name, user.email,
-        user.is_admin ? "Quản trị viên" : "Người dùng", dateLabel(user.created_at)]), "Không tìm thấy tài khoản.", 4);
+      tableRows("member-rows", data.users.map(user => [
+        userNameCell(user), roleCell(user.is_admin), dateLabel(user.created_at),
+      ]), "Không tìm thấy tài khoản.", 3);
       tableRows("experiment-rows", data.experiments.map(run => [run.title, dateLabel(run.recorded_at),
         metric(run.metrics?.mae), metric(run.metrics?.rmse), metric(run.metrics?.r2)]), "Chưa có kết quả đánh giá.", 5);
       status.textContent = "";
       back.disabled = offset === 0;
       next.disabled = !data.has_more || offset >= 10000;
+      byId("admin-pagination").hidden = !data.has_more && offset === 0;
     } catch (error) {
       if (pending === controller) {
         status.textContent = error.message;
@@ -135,3 +162,81 @@ function showAdmin() {
 
 if (byId("profile-card")) void showProfile();
 if (byId("admin-search")) showAdmin();
+
+function setupPasswordForm() {
+  const form = byId("password-form");
+  const fields = byId("password-fields");
+  const status = byId("password-status");
+  const current = byId("current-password");
+  const password = byId("new-password");
+  const confirm = byId("confirm-password");
+  const toggles = [...form.querySelectorAll("[data-password-toggle]")];
+  function passwordVisibility(button, show) {
+    const input = byId(button.dataset.passwordToggle);
+    input.type = show ? "text" : "password";
+    button.textContent = show ? "Ẩn" : "Hiện";
+    button.setAttribute("aria-pressed", String(show));
+    button.setAttribute("aria-label", (show ? "Ẩn " : "Hiện ") + input.labels[0].textContent.toLowerCase());
+  }
+  toggles.forEach(button => {
+    passwordVisibility(button, false);
+    button.addEventListener("click", () => passwordVisibility(button, button.getAttribute("aria-pressed") !== "true"));
+  });
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (fields.disabled) return;
+    status.dataset.error = "false";
+    if (password.value !== confirm.value) {
+      status.textContent = "Hai ô mật khẩu mới chưa khớp.";
+      status.dataset.error = "true";
+      confirm.focus();
+      return;
+    }
+    fields.disabled = true;
+    status.textContent = "Đang lưu mật khẩu…";
+    const body = JSON.stringify({ current_password: current.value, password: password.value });
+    form.reset();
+    toggles.forEach(button => passwordVisibility(button, false));
+    let endSession = false;
+    try {
+      const response = await fetch(form.action, {
+        method: "POST", body, headers: { "Content-Type": "application/json" },
+        cache: "no-store", signal: AbortSignal.timeout(25000),
+      });
+      if (response.status === 204 || response.status === 401) {
+        endSession = true;
+        status.textContent = response.status === 204
+          ? "Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới."
+          : "Phiên đã hết hạn. Vui lòng đăng nhập lại.";
+        byId("profile-session").textContent = "Đã kết thúc";
+        const login = byId("password-relogin");
+        login.hidden = false;
+        login.focus();
+        return;
+      }
+      const error = await response.json().catch(() => null);
+      throw new Error(typeof error?.detail === "string" ? error.detail : "Không thể lưu mật khẩu. Vui lòng thử lại.");
+    } catch (error) {
+      status.dataset.error = "true";
+      status.textContent = error.name === "TimeoutError" || error instanceof TypeError
+        ? "Chưa nhận được phản hồi. Hãy kiểm tra kết nối và thử đăng nhập lại nếu cần."
+        : error.message;
+    } finally {
+      if (!endSession) fields.disabled = false;
+    }
+  });
+  fields.disabled = false;
+}
+
+function adminSections() {
+  const choices = [...document.querySelectorAll("[data-admin-view]")];
+  choices.forEach(button => {
+    button.addEventListener("click", () => {
+      choices.forEach(choice => {
+        const current = choice === button;
+        choice.setAttribute("aria-pressed", String(current));
+        byId(choice.getAttribute("aria-controls")).hidden = !current;
+      });
+    });
+  });
+}

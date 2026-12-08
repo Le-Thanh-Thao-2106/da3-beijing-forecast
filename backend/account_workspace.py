@@ -2,8 +2,11 @@
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
+
+from backend.auth import SESSION
 
 router = APIRouter()
 ACCOUNT_PAGES = {"/tai-khoan", "/tac-gia", "/quan-tri"}
@@ -59,3 +62,58 @@ async def administration_page(request: Request):
     if not profile.get("is_admin"):
         raise HTTPException(403, "Tài khoản không có quyền quản trị DA3.")
     return request.app.state.auth.page("admin.html", referrer_policy="same-origin")
+
+
+class PasswordUpdate(BaseModel):
+    model_config = ConfigDict(hide_input_in_errors=True, extra="forbid")
+    current_password: str = Field(min_length=1, max_length=128, repr=False)
+    password: str = Field(min_length=8, max_length=128, repr=False)
+
+
+@router.post("/auth/password", status_code=204)
+async def update_password(request: Request, body: PasswordUpdate):
+    auth = request.app.state.auth
+    auth.check_origin(request)
+    user = await run_in_threadpool(auth.user, request)
+    if not user:
+        raise HTTPException(401, "Phiên đã hết hạn. Vui lòng đăng nhập lại.")
+    if len(auth.secret) < 32:
+        raise HTTPException(503, "DA3 chưa được kết nối với Identity Center.")
+    try:
+        async with httpx.AsyncClient(timeout=20, transport=auth.transport) as client:
+            result = await client.post(
+                f"{auth.authority}/account/portal/da3/password",
+                headers={"X-DA3-Client": auth.secret},
+                json={"account_id": user["account_id"], **body.model_dump()},
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(503, "Chưa nhận được phản hồi. Nếu mật khẩu cũ không còn dùng được, hãy đăng nhập bằng mật khẩu mới.") from exc
+    messages = {
+        400: "Mật khẩu hiện tại không đúng.",
+        403: "Tài khoản không có quyền đổi mật khẩu qua DA3.",
+        422: "Thông tin mật khẩu không hợp lệ.",
+        429: "Quá nhiều lần thử. Vui lòng thử lại sau vài phút.",
+    }
+    if result.status_code in messages:
+        raise HTTPException(result.status_code, messages[result.status_code])
+    if result.status_code != 204:
+        raise HTTPException(503, "Identity Center tạm thời không thể đổi mật khẩu.")
+    await run_in_threadpool(revoke_da3_sessions, auth, user["account_id"])
+    response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+    auth.clear_cookie(response, SESSION)
+    return response
+
+
+def revoke_da3_sessions(auth, account_id):
+    with auth.store.connection() as conn:
+        conn.execute(auth.store.sql("DELETE FROM login_session WHERE account_id = ?"), (account_id,))
+
+
+@router.post("/auth/switch-account")
+def switch_account(request: Request):
+    auth = request.app.state.auth
+    auth.check_origin(request)
+    auth.revoke_session(request)
+    response = RedirectResponse(f"{auth.portal}/login.html", status_code=303, headers={"Cache-Control": "no-store"})
+    auth.clear_cookie(response, SESSION)
+    return response
