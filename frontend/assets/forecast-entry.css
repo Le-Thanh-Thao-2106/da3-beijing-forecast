@@ -28,7 +28,7 @@ body {
     display: grid;
     grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr);
     width: min(100%, 1160px);
-    min-height: clamp(480px, 54vw, 650px);
+    min-height: clamp(420px, calc(100svh - clamp(32px, 8vw, 112px)), 650px);
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: 22px;
@@ -64,7 +64,7 @@ body {
 .entry-illustration p {
     max-width: 18ch;
     margin: 0;
-    font: 700 clamp(1.6rem, 3.7vw, 3rem)/1.13 Georgia, "Times New Roman", serif;
+    font: 700 clamp(1.6rem, 3.7vw, 3rem)/1.13 "Segoe UI", system-ui, sans-serif;
     text-wrap: balance;
 }
 
@@ -92,7 +92,7 @@ body {
 .entry-icon.air::before { content: "≈"; }
 .entry-content h1 {
     margin: 0;
-    font: 700 clamp(2rem, 4vw, 3.25rem)/1.1 Georgia, "Times New Roman", serif;
+    font: 700 clamp(2rem, 4vw, 3.25rem)/1.1 "Segoe UI", system-ui, sans-serif;
 }
 .entry-description {
     margin: 14px 0 23px;
