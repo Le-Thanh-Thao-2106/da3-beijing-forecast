@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#214338">
+  <title>Tác giả &amp; Hướng dẫn | Dự báo PM2.5</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/workspace.css">
+  <link rel="stylesheet" href="/static/workspace-compact.css">
+  <link rel="stylesheet" href="/static/account-pages.css?v=1">
+  <script src="/static/workspace.js?v=account-1" defer></script>
+  <script src="/static/account-pages.js?v=1" defer></script>
+</head>
+<body class="workspace">
+  <a class="skip-link" href="#main">Đến nội dung chính</a>
+  <aside class="workspace-rail">
+    <a class="workspace-brand" href="/dashboard#tong-quan" aria-label="Dự báo chất lượng không khí realtime, Tổng quan"><span class="workspace-mark" aria-hidden="true"></span><strong>Dự báo chất lượng không khí realtime</strong></a>
+    <nav class="workspace-nav" aria-label="Điều hướng chính">
+      <a href="/dashboard#tong-quan" data-page="overview"><span aria-hidden="true">⌂</span>Tổng quan</a>
+      <a href="/dashboard#cac-tram" data-page="stations"><span aria-hidden="true">◉</span>Các trạm</a>
+      <a href="/nghien-cuu#phat-lai" data-page="replay"><span aria-hidden="true">▷</span>Phát lại</a>
+      <a href="/nghien-cuu#mo-hinh" data-page="models"><span aria-hidden="true">▥</span>Mô hình</a>
+    </nav>
+    <nav class="workspace-nav workspace-nav-extra" aria-label="Tài khoản và thông tin">
+      <a href="/tai-khoan" data-account-link hidden><span aria-hidden="true">♙</span>Hồ sơ của tôi</a>
+      <a href="/tac-gia" aria-current="page"><span aria-hidden="true">◇</span>Tác giả &amp; Hướng dẫn</a>
+      <a href="/quan-tri" data-admin-link hidden><span aria-hidden="true">▤</span>Quản trị hệ thống</a>
+    </nav>
+    <div class="rail-foot">
+      <span id="account-name" class="rail-name" hidden></span>
+      <a href="/docs">Forecast API ↗</a>
+      <form method="post" action="/auth/logout" id="account" hidden><button type="submit">Đăng xuất</button></form>
+    </div>
+  </aside>
+  <main id="main" class="workspace-content account-page">
+    <header class="workspace-intro"><h1>Tác giả &amp; Hướng dẫn</h1></header>
+    <div class="account-grid">
+      <section class="panel account-card author-card">
+        <img src="/static/da3-author.webp" alt="Lê Thanh Thảo" width="168" height="224">
+        <div><h2>Lê Thanh Thảo</h2><p>Tác giả dự án dự báo chất lượng không khí Bắc Kinh.</p>
+          <a class="outline-button" href="https://identity-center.onrender.com/#gioi-thieu">Giới thiệu tác giả ↗</a>
+          <a class="outline-button" href="https://github.com/Le-Thanh-Thao-2106">GitHub ↗</a>
+        </div>
+      </section>
+      <section class="panel account-card">
+        <h2>Hướng dẫn sử dụng</h2>
+        <ol>
+          <li>Xem <a href="/dashboard#tong-quan">Tổng quan</a> để chuyển giữa quan trắc và dự báo PM2.5 sau một giờ.</li>
+          <li>Vào <a href="/dashboard#cac-tram">Các trạm</a> để chọn trạm và xem chuỗi số đo.</li>
+          <li>Dùng <a href="/nghien-cuu#phat-lai">Phát lại</a> để phân tích dữ liệu kiểm thử theo từng giờ.</li>
+          <li>Mở <a href="/nghien-cuu#mo-hinh">Mô hình</a> để so sánh các phương pháp dự báo.</li>
+        </ol>
+        <p>Dashboard phát lại dữ liệu quan trắc lịch sử theo giờ Bắc Kinh (UTC+8).</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -76,10 +76,13 @@ class Identity:
         self.clear_cookie(response, SESSION)
         return response
 
-    def page(self, file, status=200, referrer_policy="no-referrer"):
+    def page(self, file, status=200, referrer_policy="no-referrer", *, local_avatar=False):
+        avatar_policy = "; img-src 'self' data:" if local_avatar else ""
         return FileResponse(self.frontend / file, status_code=status, headers={
             "Cache-Control": "no-store", "Referrer-Policy": referrer_policy,
-            "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+            "Content-Security-Policy": (
+                "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" + avatar_policy
+            ),
         })
 
 

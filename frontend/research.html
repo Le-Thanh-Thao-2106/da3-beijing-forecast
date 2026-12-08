@@ -10,7 +10,8 @@
   <link rel="stylesheet" href="/static/workspace.css">
   <link rel="stylesheet" href="/static/workspace-compact.css">
   <script src="/static/vendor/chart.umd.min.js" defer></script>
-  <script src="/static/workspace.js" defer></script>
+  <link rel="stylesheet" href="/static/account-pages.css?v=1">
+  <script src="/static/workspace.js?v=account-1" defer></script>
   <script src="/static/research.js" defer></script>
 </head>
 <body class="workspace">
@@ -22,6 +23,11 @@
       <a href="/dashboard#cac-tram" data-page="stations"><span aria-hidden="true">◉</span>Các trạm</a>
       <a href="/nghien-cuu#phat-lai" data-page="replay" aria-current="page"><span aria-hidden="true">▷</span>Phát lại</a>
       <a href="/nghien-cuu#mo-hinh" data-page="models"><span aria-hidden="true">▥</span>Mô hình</a>
+    </nav>
+    <nav class="workspace-nav workspace-nav-extra" aria-label="Tài khoản và thông tin">
+      <a href="/tai-khoan" data-account-link hidden><span aria-hidden="true">♙</span>Hồ sơ của tôi</a>
+      <a href="/tac-gia"><span aria-hidden="true">◇</span>Tác giả &amp; Hướng dẫn</a>
+      <a href="/quan-tri" data-admin-link hidden><span aria-hidden="true">▤</span>Quản trị hệ thống</a>
     </nav>
     <div class="rail-foot">
       <span id="account-name" class="rail-name" hidden></span>

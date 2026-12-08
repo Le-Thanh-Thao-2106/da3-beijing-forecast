@@ -97,3 +97,53 @@ def test_login_state_exchange_and_logout(tmp_path):
         log_in_again()
         assert client.post("/auth/logout", headers=origin).status_code == 303
         assert client.get("/api/v1/dashboard").status_code == 401
+
+
+def test_account_workspace_requires_session_and_admin_role(tmp_path):
+    from backend.auth import hashed
+
+    store = Store(None, tmp_path / "workspace.sqlite3")
+    member = "10000000-0000-4000-8000-000000000001"
+    admin = "10000000-0000-4000-8000-000000000002"
+    secret = "test-only-da3-workspace-secret-" * 2
+
+    def authority(request):
+        assert request.url.path == "/account/portal/da3/workspace"
+        assert request.headers["X-DA3-Client"] == secret
+        body = json.loads(request.content)
+        user_id = body["account_id"]
+        assert user_id in {member, admin}
+        if body["view"] == "admin":
+            if user_id != admin:
+                return httpx.Response(403)
+            assert (body["search"], body["offset"]) == ("Tên", 25)
+            return httpx.Response(200, json={"users": [], "experiment_count": 6})
+        return httpx.Response(200, json={"profile": {"id": user_id}, "is_admin": user_id == admin})
+
+    auth = Identity(store, FRONTEND, enabled=True, origin="https://da3.example.org",
+                    portal="https://identity.example.org", authority="https://identity-api.example.org",
+                    secret=secret, transport=httpx.MockTransport(authority))
+    with TestClient(create_app(store=store, consume=False, identity=auth),
+                    base_url=auth.origin, follow_redirects=False) as client:
+        for page in ("/tai-khoan", "/tac-gia", "/quan-tri"):
+            assert 'href="/auth/start"' in client.get(page).text
+        assert client.get("/api/v1/profile").status_code == 401
+        assert client.get("/api/v1/admin").status_code == 401
+        for user_id, token in ((member, "a" * 43), (admin, "b" * 43)):
+            with store.connection() as db:
+                db.execute("INSERT INTO login_session VALUES (?, ?, ?, ?)",
+                           (hashed(token), user_id, "Tài khoản kiểm thử", int(time.time()) + 300))
+        client.cookies.set("da3_session", "a" * 43)
+        result = client.get("/api/v1/profile", params={"account_id": admin})
+        assert result.json()["profile"]["id"] == member
+        assert result.headers["cache-control"] == "no-store"
+        page = client.get("/tai-khoan")
+        assert "Hồ sơ của tôi" in page.text and "img-src 'self' data:" in page.headers["content-security-policy"]
+        assert "Hướng dẫn sử dụng" in client.get("/tac-gia").text
+        assert client.get("/quan-tri").status_code == 403
+        assert client.get("/api/v1/admin").status_code == 403
+        client.cookies.set("da3_session", "b" * 43)
+        assert "Quản trị hệ thống" in client.get("/quan-tri").text
+        result = client.get("/api/v1/admin", params={"search": " Tên ", "offset": 25})
+        assert result.json()["experiment_count"] == 6
+        assert result.headers["cache-control"] == "no-store"

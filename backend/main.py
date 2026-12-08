@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
+from backend.account_workspace import ACCOUNT_PAGES, router as workspace_router
 from backend.auth import Identity, router as auth_router
 from backend.consumer import Consumer
 from backend.research import Research, router as research_router
@@ -54,6 +55,7 @@ def create_app(store=None, service=None, consume=True, identity=None):
     app = FastAPI(title="Beijing Air Quality Forecast", version="1.0.0", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=FRONTEND / "assets"), name="static")
     app.include_router(auth_router)
+    app.include_router(workspace_router)
     app.include_router(research_router)
 
     @app.exception_handler(RequestValidationError)
@@ -67,7 +69,10 @@ def create_app(store=None, service=None, consume=True, identity=None):
     async def protect_dashboard(request, call_next):
         auth = request.app.state.auth
         dashboard_page = request.url.path in {"/dashboard", "/nghien-cuu"}
-        is_page = dashboard_page or request.url.path in {"/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
+        is_page = (
+            dashboard_page or request.url.path in ACCOUNT_PAGES
+            or request.url.path in {"/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
+        )
         protected = is_page or request.url.path.startswith("/api/")
         if auth.enabled and protected:
             if dashboard_page:

@@ -1,0 +1,61 @@
+"""DA3 account pages backed by the shared Identity Center profile."""
+
+import httpx
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
+
+router = APIRouter()
+ACCOUNT_PAGES = {"/tai-khoan", "/tac-gia", "/quan-tri"}
+
+
+async def workspace_data(request, view, search="", offset=0):
+    auth = request.app.state.auth
+    user = await run_in_threadpool(auth.user, request)
+    if not user:
+        raise HTTPException(401, "Vui lòng đăng nhập qua Identity Center.")
+    if len(auth.secret) < 32:
+        raise HTTPException(503, "DA3 chưa được kết nối với Identity Center.")
+    try:
+        async with httpx.AsyncClient(timeout=20, transport=auth.transport) as client:
+            response = await client.post(
+                f"{auth.authority}/account/portal/da3/workspace",
+                headers={"X-DA3-Client": auth.secret},
+                json={"account_id": user["account_id"], "view": view, "search": search, "offset": offset},
+            )
+            if response.status_code == 403:
+                raise HTTPException(403, "Tài khoản không có quyền truy cập mục này.")
+            response.raise_for_status()
+            return response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(503, "Không thể tải thông tin Identity Center.") from exc
+
+
+@router.get("/api/v1/profile")
+async def profile_data(request: Request):
+    return JSONResponse(await workspace_data(request, "profile"), headers={"Cache-Control": "no-store"})
+
+
+@router.get("/api/v1/admin")
+async def administration_data(request: Request, search: str = Query("", max_length=100),
+                              offset: int = Query(0, ge=0, le=10000)):
+    return JSONResponse(await workspace_data(request, "admin", search.strip(), offset),
+                        headers={"Cache-Control": "no-store"})
+
+
+@router.get("/tai-khoan", include_in_schema=False)
+def profile_page(request: Request):
+    return request.app.state.auth.page("profile.html", referrer_policy="same-origin", local_avatar=True)
+
+
+@router.get("/tac-gia", include_in_schema=False)
+def guide_page(request: Request):
+    return request.app.state.auth.page("author.html", referrer_policy="same-origin")
+
+
+@router.get("/quan-tri", include_in_schema=False)
+async def administration_page(request: Request):
+    profile = await workspace_data(request, "profile")
+    if not profile.get("is_admin"):
+        raise HTTPException(403, "Tài khoản không có quyền quản trị DA3.")
+    return request.app.state.auth.page("admin.html", referrer_policy="same-origin")

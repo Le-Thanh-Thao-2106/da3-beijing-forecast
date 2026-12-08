@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#214338">
+  <title>Hồ sơ của tôi | Dự báo PM2.5</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/workspace.css">
+  <link rel="stylesheet" href="/static/workspace-compact.css">
+  <link rel="stylesheet" href="/static/account-pages.css?v=1">
+  <script src="/static/workspace.js?v=account-1" defer></script>
+  <script src="/static/account-pages.js?v=1" defer></script>
+</head>
+<body class="workspace">
+  <a class="skip-link" href="#main">Đến nội dung chính</a>
+  <aside class="workspace-rail">
+    <a class="workspace-brand" href="/dashboard#tong-quan" aria-label="Dự báo chất lượng không khí realtime, Tổng quan"><span class="workspace-mark" aria-hidden="true"></span><strong>Dự báo chất lượng không khí realtime</strong></a>
+    <nav class="workspace-nav" aria-label="Điều hướng chính">
+      <a href="/dashboard#tong-quan" data-page="overview"><span aria-hidden="true">⌂</span>Tổng quan</a>
+      <a href="/dashboard#cac-tram" data-page="stations"><span aria-hidden="true">◉</span>Các trạm</a>
+      <a href="/nghien-cuu#phat-lai" data-page="replay"><span aria-hidden="true">▷</span>Phát lại</a>
+      <a href="/nghien-cuu#mo-hinh" data-page="models"><span aria-hidden="true">▥</span>Mô hình</a>
+    </nav>
+    <nav class="workspace-nav workspace-nav-extra" aria-label="Tài khoản và thông tin">
+      <a href="/tai-khoan" aria-current="page" data-account-link hidden><span aria-hidden="true">♙</span>Hồ sơ của tôi</a>
+      <a href="/tac-gia"><span aria-hidden="true">◇</span>Tác giả &amp; Hướng dẫn</a>
+      <a href="/quan-tri" data-admin-link hidden><span aria-hidden="true">▤</span>Quản trị hệ thống</a>
+    </nav>
+    <div class="rail-foot">
+      <span id="account-name" class="rail-name" hidden></span>
+      <a href="/docs">Forecast API ↗</a>
+      <form method="post" action="/auth/logout" id="account" hidden><button type="submit">Đăng xuất</button></form>
+    </div>
+  </aside>
+  <main id="main" class="workspace-content account-page">
+    <header class="workspace-intro"><h1>Hồ sơ của tôi</h1></header>
+    <p id="profile-status" role="status">Đang tải hồ sơ…</p>
+    <section class="panel account-identity" id="profile-card" hidden aria-labelledby="profile-name">
+      <div id="profile-avatar" class="profile-avatar" aria-hidden="true"></div>
+      <div><h2 id="profile-name"></h2><p id="profile-email"></p></div>
+      <div class="account-actions">
+        <label class="outline-button upload-avatar">Đổi ảnh<input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp"></label>
+        <button class="outline-button" type="button" id="avatar-remove" disabled>Xóa ảnh</button>
+      </div>
+    </section>
+    <div class="account-grid">
+      <section class="panel account-card">
+        <h2>Phiên đăng nhập</h2><p id="profile-role"></p>
+        <p>DA3 sử dụng tài khoản chung của Identity Center.</p>
+        <a class="outline-button" href="https://identity-center.onrender.com/">Mở Identity Center ↗</a>
+      </section>
+      <section class="panel account-card">
+        <h2>Bảo mật tài khoản</h2>
+        <p>Đổi mật khẩu chung ở hồ sơ BreastCare hoặc đặt lại qua Identity Center.</p>
+        <div class="account-actions">
+          <a class="outline-button" href="https://breast-cancer-da2.onrender.com/profile.html">Mở hồ sơ BreastCare ↗</a>
+          <a class="outline-button" href="https://identity-center.onrender.com/forgot-password.html">Quên mật khẩu?</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

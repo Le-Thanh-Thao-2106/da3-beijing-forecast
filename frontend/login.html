@@ -1,15 +1,31 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Đăng nhập | Dự báo chất lượng không khí realtime</title><link rel="stylesheet" href="/static/styles.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#214338">
+    <meta name="referrer" content="no-referrer">
+    <title>Đăng nhập | Dự báo chất lượng không khí realtime</title>
+    <link rel="stylesheet" href="/static/forecast-entry.css?v=1">
 </head>
-<body class="signin">
-  <main class="signin-panel">
-    <p class="signin-kicker">Dự báo chất lượng không khí realtime</p>
-    <h1>Đăng nhập</h1>
-    <p>Đăng nhập bằng tài khoản Identity Center, rồi chọn Mở DA3 trên trang hồ sơ.</p>
-    <a class="signin-button" href="/auth/start">Tiếp tục với Identity Center</a>
-  </main>
+<body>
+    <main class="entry" aria-labelledby="project-title">
+        <header class="entry-brand">
+            <span>Dự báo PM2.5</span>
+        </header>
+        <div class="entry-hero">
+            <img class="entry-photo" src="/static/beijing-entry.webp" alt="" width="1672" height="941" fetchpriority="high">
+            <div class="entry-intro">
+                <h1 id="project-title">Dự báo PM2.5</h1>
+                <p>Chất lượng không khí Bắc Kinh</p>
+            </div>
+            <section class="entry-card" aria-labelledby="sign-in-title">
+                <h2 id="sign-in-title">Đăng nhập</h2>
+                <p>Sử dụng tài khoản dùng chung để mở dự án dự báo chất lượng không khí.</p>
+                <a class="entry-action" href="/auth/start">Tiếp tục với Identity Center</a>
+                <noscript><p>Hãy bật JavaScript để mở dự án dự báo chất lượng không khí.</p></noscript>
+            </section>
+        </div>
+    </main>
 </body>
 </html>
