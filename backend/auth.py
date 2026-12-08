@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 ATTEMPT = "da3_login"
 SESSION = "da3_session"
+REAUTH = "da3_require_login"
 
 
 def hashed(value):
@@ -117,8 +118,10 @@ def begin_handoff(request: Request):
         conn.execute(auth.store.sql("DELETE FROM login_attempt WHERE expires_at <= ?"), (now,))
         conn.execute(auth.store.sql("INSERT INTO login_attempt VALUES (?, ?, ?)"), (hashed(state), verifier, now + 600))
     challenge = base64.urlsafe_b64encode(sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-    params = urlencode({"app": "da3", "state": state, "code_challenge": challenge, "origin": auth.origin})
-    response = RedirectResponse(f"{auth.portal}/?{params}", headers={"Cache-Control": "no-store"})
+    params = {"app": "da3", "state": state, "code_challenge": challenge, "origin": auth.origin}
+    if request.cookies.get(REAUTH) == "1":
+        params["prompt"] = "login"
+    response = RedirectResponse(f"{auth.portal}/?{urlencode(params)}", headers={"Cache-Control": "no-store"})
     auth.clear_cookie(response, SESSION)
     auth.set_cookie(response, ATTEMPT, state, 600)
     return response
@@ -170,6 +173,7 @@ async def exchange(request: Request, body: Handoff):
     response = JSONResponse({"ok": True}, headers={"Cache-Control": "no-store"})
     auth.set_cookie(response, SESSION, token)
     auth.clear_cookie(response, ATTEMPT)
+    auth.clear_cookie(response, REAUTH)
     return response
 
 
@@ -179,11 +183,20 @@ def me(request: Request):
     return JSONResponse({"user": auth.user(request), "required": auth.enabled}, headers={"Cache-Control": "no-store"})
 
 
-@router.post("/logout")
-def logout(request: Request):
+def leave_project(request: Request, mode: str):
     auth = request.app.state.auth
     auth.check_origin(request)
     auth.revoke_session(request)
-    response = RedirectResponse("/", status_code=303, headers={"Cache-Control": "no-store"})
+    query = urlencode({"app": "da3", "mode": mode})
+    response = RedirectResponse(f"{auth.portal}/session-exit.html?{query}", status_code=303, headers={
+        "Cache-Control": "no-store", "Referrer-Policy": "origin",
+    })
     auth.clear_cookie(response, SESSION)
+    auth.clear_cookie(response, ATTEMPT)
+    auth.set_cookie(response, REAUTH, "1")
     return response
+
+
+@router.post("/logout")
+def logout(request: Request):
+    return leave_project(request, "logout")

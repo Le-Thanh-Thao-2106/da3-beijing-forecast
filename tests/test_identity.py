@@ -95,8 +95,21 @@ def test_login_state_exchange_and_logout(tmp_path):
             assert client.get("/api/v1/dashboard").status_code == 401
 
         log_in_again()
-        assert client.post("/auth/logout", headers=origin).status_code == 303
+        logout = client.post("/auth/logout", headers=origin)
+        assert logout.status_code == 303
+        assert logout.headers["location"] == auth.portal + "/session-exit.html?app=da3&mode=logout"
         assert client.get("/api/v1/dashboard").status_code == 401
+        next_login = client.get("/auth/start")
+        assert parse_qs(urlsplit(next_login.headers["location"]).query)["prompt"] == ["login"]
+        log_in_again()
+        normal_login = client.get("/auth/start")
+        assert "prompt" not in parse_qs(urlsplit(normal_login.headers["location"]).query)
+        log_in_again()
+        switched = client.post("/auth/switch-account", headers=origin)
+        assert switched.status_code == 303
+        assert switched.headers["location"] == auth.portal + "/session-exit.html?app=da3&mode=switch"
+        assert client.get("/api/v1/dashboard").status_code == 401
+        assert parse_qs(urlsplit(client.get("/auth/start").headers["location"]).query)["prompt"] == ["login"]
 
 
 def test_account_workspace_requires_session_and_admin_role(tmp_path):

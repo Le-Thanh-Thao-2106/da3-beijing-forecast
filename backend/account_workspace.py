@@ -2,11 +2,11 @@
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from backend.auth import SESSION
+from backend.auth import SESSION, leave_project
 
 router = APIRouter()
 ACCOUNT_PAGES = {"/tai-khoan", "/tac-gia", "/quan-tri"}
@@ -111,9 +111,4 @@ def revoke_da3_sessions(auth, account_id):
 
 @router.post("/auth/switch-account")
 def switch_account(request: Request):
-    auth = request.app.state.auth
-    auth.check_origin(request)
-    auth.revoke_session(request)
-    response = RedirectResponse(f"{auth.portal}/login.html", status_code=303, headers={"Cache-Control": "no-store"})
-    auth.clear_cookie(response, SESSION)
-    return response
+    return leave_project(request, "switch")
