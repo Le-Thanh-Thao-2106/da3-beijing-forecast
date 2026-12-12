@@ -19,3 +19,9 @@ services:
         sync: false
       - key: DA3_IDENTITY_SECRET
         sync: false
+      - key: IDENTITY_CENTER_URL
+        value: https://thanhthao-identity-sso.onrender.com
+      - key: IDENTITY_API_URL
+        value: https://thanhthao-identity-sso.onrender.com
+      - key: DA3_KEEP_LOCAL_SESSION
+        value: "true"

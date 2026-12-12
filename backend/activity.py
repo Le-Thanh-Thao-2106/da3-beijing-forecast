@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import os
 from datetime import datetime, timezone
 from typing import Literal, get_args
 from uuid import UUID, uuid4
@@ -118,8 +119,9 @@ async def mirror_activity_batch(auth, client):
     events = await run_in_threadpool(pending_activity, auth.store)
     if not events:
         return 0
+    reports_url = os.environ.get("DA3_ACTIVITY_REPORT_URL", auth.authority).rstrip("/")
     response = await client.post(
-        f"{auth.authority}/account/portal/da3/activity",
+        f"{reports_url}/account/portal/da3/activity",
         headers={"X-DA3-Client": auth.secret},
         json={"events": events},
     )
@@ -131,6 +133,8 @@ async def mirror_activity_batch(auth, client):
 
 
 async def mirror_activity(auth):
+    if not os.environ.get("DA3_ACTIVITY_REPORT_URL", "") and auth.authority != "https://breast-cancer-da2-api.onrender.com":
+        return
     async with httpx.AsyncClient(timeout=15, transport=auth.transport) as client:
         while True:
             try:

@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
@@ -84,7 +84,7 @@ def create_app(store=None, service=None, consume=True, identity=None):
                 internal = fetch_site == "same-origin" if fetch_site else (
                     request.headers.get("referer", "").startswith(auth.origin + "/")
                 )
-                if not internal:
+                if not internal and os.getenv("DA3_KEEP_LOCAL_SESSION", "") != "true":
                     return await run_in_threadpool(auth.login_page, request)
             if not await run_in_threadpool(auth.user, request):
                 if is_page:
@@ -126,6 +126,8 @@ def create_app(store=None, service=None, consume=True, identity=None):
     def entry(request: Request):
         auth = request.app.state.auth
         if auth.enabled:
+            if os.getenv("DA3_KEEP_LOCAL_SESSION", "") == "true" and auth.user(request):
+                return RedirectResponse("/dashboard", status_code=303)
             return auth.login_page(request)
         return dashboard()
 
