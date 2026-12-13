@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/static/account-pages.css?v=1">
   <script src="/static/workspace.js?v=account-1" defer></script>
   <script src="/static/beijing-map.js" defer></script>
-  <script src="/static/dashboard.js" defer></script>
+  <script src="/static/dashboard.js?v=db-recovery" defer></script>
   <script src="/static/activity.js?v=2" defer></script>
 </head>
 <body class="workspace">
@@ -42,6 +42,7 @@
       <div class="source-status">
         <span class="status" id="status" role="status">Đang kết nối</span>
         <small id="source-time">Chờ dữ liệu quan trắc</small>
+        <button class="outline-button" type="button" id="dashboard-retry" hidden>Thử lại</button>
       </div>
     </div>
     <section id="overview-view" aria-labelledby="overview-title">
@@ -111,6 +112,7 @@
           </div>
           <div class="map-header overview-chart-title"><h3>PM2.5 theo giờ</h3><p>24 giờ quan trắc · Cột viền là dự báo</p></div>
           <div class="overview-chart"><canvas id="overview-chart" role="img" aria-label="PM2.5 theo giờ của trạm đã chọn"></canvas><p id="overview-chart-status" role="status">Chờ dữ liệu quan trắc.</p></div>
+          <button class="outline-button" type="button" id="overview-history-retry" hidden>Thử lại lịch sử</button>
           <div class="map-header stations-list-title"><h3>12 trạm quan trắc</h3><p id="station-list-mode">Quan trắc · µg/m³</p></div>
           <div id="rank-list" class="rank-list"><p class="rank-empty">Đang chờ dữ liệu quan trắc</p></div>
         </section>
@@ -125,6 +127,7 @@
         <label for="station">Trạm quan trắc</label>
         <select id="station" disabled><option value="">Đang tải các trạm…</option></select>
         <button type="button" class="outline-button" id="station-export" disabled>Tải CSV</button>
+        <button type="button" class="outline-button" id="station-retry" hidden>Thử lại lịch sử</button>
       </div>
       <div class="stats" aria-label="Chỉ số của trạm đã chọn">
         <article class="stat summary-stat"><span class="stat-symbol" aria-hidden="true">◎</span><div><h2>PM2.5 quan trắc</h2><strong id="observed">—</strong><span>µg/m³</span><p id="observed-time">Chờ dữ liệu</p></div></article>

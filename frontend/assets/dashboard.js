@@ -23,6 +23,8 @@ let refreshing = false;
 let renderId = 0;
 let historyLimit = 24;
 let historyRows = [];
+let historyResult;
+let overviewResult;
 let preferredStation;
 let highlightedStation;
 let focusStationHeading = false;
@@ -35,7 +37,8 @@ let overviewRequest;
 async function get(url, signal = AbortSignal.timeout(8000)) {
   const response = await fetch(url, { cache: "no-store", signal });
   if (response.status === 401) location.reload();
-  if (!response.ok) throw new Error(response.statusText);
+  if (response.status === 503) throw new Error("Dữ liệu dự báo tạm thời không khả dụng.");
+  if (!response.ok) throw new Error("Không tải được dữ liệu dự báo.");
   return response.json();
 }
 
@@ -135,10 +138,13 @@ async function renderStation() {
     drawChart([]);
     return;
   }
+  const key = JSON.stringify([station, historyLimit]);
   try {
     const { rows } = await get(`/api/v1/history/${encodeURIComponent(station)}?limit=${historyLimit}`);
     if (id !== renderId) return;
     historyRows = rows;
+    historyResult = { key, time: snapshot.status.source_datetime };
+    $("station-retry").hidden = true;
     $("station-export").disabled = !rows.length;
     const compared = rows.filter((row) => Number.isFinite(row.absolute_error));
     const matched = compared.at(-1);
@@ -150,6 +156,11 @@ async function renderStation() {
     drawChart(rows);
   } catch {
     if (id !== renderId) return;
+    $("station-retry").hidden = false;
+    if (historyResult?.key === key && historyRows.length) {
+      $("error-time").textContent = `Lịch sử tạm gián đoạn · Dữ liệu đã tải ở giờ nguồn ${at(historyResult.time)}`;
+      return;
+    }
     $("error").textContent = "—";
     $("error-time").textContent = "Chưa tải được lịch sử";
     historyRows = [];
@@ -315,17 +326,22 @@ async function renderOverviewStation() {
   const status = $("overview-chart-status");
   status.textContent = "Đang tải diễn biến theo giờ…";
   status.hidden = false;
-  $("overview-chart").hidden = true;
+  if (overviewResult?.station !== station) $("overview-chart").hidden = true;
   try {
     const { rows } = await get(`/api/v1/history/${encodeURIComponent(station)}?limit=24`,
       AbortSignal.any([request.signal, AbortSignal.timeout(8000)]));
     if (request !== overviewRequest) return;
     status.textContent = "Chưa có số đo trong khoảng này.";
+    overviewResult = { station, time: state.source_datetime };
+    $("overview-history-retry").hidden = true;
     drawOverviewChart(rows, forecast, state.source_datetime);
   } catch {
     if (request !== overviewRequest) return;
     overviewKey = undefined;
-    status.textContent = "Chưa tải được diễn biến theo giờ.";
+    status.textContent = overviewResult?.station === station && !$("overview-chart").hidden
+      ? `Lịch sử tạm gián đoạn · Dữ liệu đã tải ở giờ nguồn ${at(overviewResult.time)}`
+      : "Chưa tải được diễn biến theo giờ.";
+    $("overview-history-retry").hidden = false;
   }
 }
 
@@ -356,13 +372,18 @@ async function update() {
     };
     $("status").textContent = live ? "Đang nhận trực tiếp" : (status[state.consumer_state] ?? "Chờ kết nối");
     $("status").classList.toggle("live", live);
+    $("dashboard-retry").hidden = true;
     $("source-time").textContent = state.source_datetime ? `Giờ nguồn ${at(state.source_datetime)} · UTC+8` : "Chờ dữ liệu quan trắc";
     updateOverview();
     if ($("stations-view").hidden) void renderOverviewStation();
     else await renderStation();
   } catch {
-    $("status").textContent = "Mất kết nối Forecast API";
+    $("status").textContent = "Dữ liệu dự báo tạm gián đoạn";
     $("status").classList.remove("live");
+    $("source-time").textContent = snapshot?.status.source_datetime
+      ? `Đang hiển thị dữ liệu đã tải ở giờ nguồn ${at(snapshot.status.source_datetime)} · UTC+8`
+      : "Chưa tải được dữ liệu quan trắc";
+    $("dashboard-retry").hidden = false;
   } finally {
     refreshing = false;
   }
@@ -452,6 +473,9 @@ void map.ready.then(() => {
   if ($("stations-view").hidden) void renderOverviewStation();
   else void renderStation();
 });
+$("dashboard-retry").addEventListener("click", update);
+$("station-retry").addEventListener("click", renderStation);
+$("overview-history-retry").addEventListener("click", renderOverviewStation);
 showRoute();
 void update();
 setInterval(update, 5000);

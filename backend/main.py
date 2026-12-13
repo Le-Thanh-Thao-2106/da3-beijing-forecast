@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
+from psycopg import InterfaceError, OperationalError
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
@@ -97,6 +98,20 @@ def create_app(store=None, service=None, consume=True, identity=None):
                 response.headers["Referrer-Policy"] = "same-origin"
             return response
         return await call_next(request)
+
+    @app.middleware("http")
+    async def handle_database_outage(request, call_next):
+        try:
+            return await call_next(request)
+        except (OperationalError, InterfaceError):
+            headers = {"Cache-Control": "no-store", "Retry-After": "5"}
+            path = request.url.path
+            if request.method in {"GET", "HEAD"} and not (path.startswith("/api/") or path in {"/health", "/auth/me"}):
+                return FileResponse(FRONTEND / "database-unavailable.html", status_code=503, headers=headers)
+            return JSONResponse(
+                {"detail": "Cơ sở dữ liệu dự báo tạm thời không khả dụng. Vui lòng thử lại."},
+                status_code=503, headers=headers,
+            )
 
     def latest(state):
         session = state.consumer.session
