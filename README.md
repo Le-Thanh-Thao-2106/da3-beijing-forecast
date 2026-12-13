@@ -137,18 +137,11 @@ Góc nhìn 3D thể hiện độ cao cột tuyến tính theo PM2.5, với thang
 
 ## Đăng nhập dùng chung Identity Center
 
-Identity Center xác thực email và mật khẩu qua máy chủ tài khoản BreastCare. Mở link công khai của DA3 hủy phiên DA3 cũ và dẫn tới biểu mẫu đăng nhập chung. Đăng nhập xong, Identity Center giữ người dùng ở trang hồ sơ. Nút **Mở DA3** trên hồ sơ bắt đầu luồng mã dùng một lần qua `/auth/launch`. Sau khi xác thực, phiên DA3 dùng để di chuyển giữa các tab. Cookie DA3 dùng HttpOnly, tồn tại trong phiên trình duyệt và có thời hạn ở máy chủ.
+DA3 dùng [Identity Center độc lập](https://thanhthao-identity-sso.onrender.com/). Tại trang DA3, chọn **Tiếp tục với Identity Center**. Nếu phiên SSO còn hạn, người dùng quay lại dashboard mà không phải nhập lại mật khẩu. Backend đổi mã một lần để tạo phiên DA3. Cookie phiên dùng HttpOnly và dữ liệu quan trắc, dự báo được lưu trong PostgreSQL của DA3.
 
-- Local demo chạy với `DA3_AUTH_REQUIRED=false`. Bản Render bật xác thực và giữ `/health` truy cập được để Render kiểm tra dịch vụ. Dashboard, Swagger và các API dưới `/api/` yêu cầu phiên DA3.
-- Cập nhật cả ba nguồn trước khi xác thực từ xa. Thư mục `integration/` chứa bridge và lệnh áp dụng cho snapshot gốc của Identity Center và BreastCare. Hai thư mục bên cạnh trên máy đã được cập nhật. Nếu cần áp dụng lên hai checkout mới, chạy:
-
-```powershell
-python -m integration.install --portal '<đường dẫn Identity Center>' --authority '<đường dẫn BreastCare>' --da3-origin 'https://da3-beijing-forecast.onrender.com' --apply
-```
-
-- Áp dụng `backend/supabase_da3_identity.sql` vào cơ sở dữ liệu tài khoản hiện tại của BreastCare sau các migration tài khoản đã chạy. Triển khai lại máy chủ BreastCare và Identity Center. Không dùng các tập tin reset người dùng cho bước này.
-- Đặt cùng một `DA3_IDENTITY_SECRET` ngẫu nhiên cho backend BreastCare và DA3. Tạo giá trị trong môi trường quản trị rồi lưu trong phần biến môi trường của hai dịch vụ. Đặt `DA3_PUBLIC_ORIGIN` bằng origin HTTPS thực của dashboard và cập nhật cùng giá trị `DA3_WEB` của Identity Center nếu Render cấp một tên khác.
-- Mở URL DA3 trong cửa sổ riêng tư, chọn **Tiếp tục với Identity Center** và đăng nhập bằng tài khoản hiện có. Tại hồ sơ, bấm **Mở DA3**. Xác nhận cấp quyền nếu cổng yêu cầu, rồi kiểm tra dashboard. Sau khi đăng xuất ở DA3, kiểm tra `/api/v1/dashboard` trả HTTP 401.
+- Local demo chạy với `DA3_AUTH_REQUIRED=false`. Render bật xác thực. `/health` truy cập công khai, còn dashboard, Swagger và API nghiệp vụ yêu cầu phiên DA3.
+- Cấu hình `DA3_PUBLIC_ORIGIN` và `DA3_IDENTITY_SECRET` trong DA3 và [dịch vụ SSO](https://github.com/Le-Thanh-Thao-2106/identity-sso). `IDENTITY_CENTER_URL` và `IDENTITY_API_URL` mặc định trỏ về cùng dịch vụ SSO mới.
+- Kiểm tra bằng cửa sổ riêng tư. Đăng nhập ở SSO, cấp quyền DA3 nếu được hỏi, rồi xác minh dashboard mở được. Khi phiên DA3 không hợp lệ, API bảo vệ trả HTTP 401.
 
 - [Beijing Multi-Site Air Quality, UCI](https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+quality+data)
 - [OpenAPI của dịch vụ quan trắc](https://beijing-observation-simulator.onrender.com/docs)
