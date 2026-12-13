@@ -14,7 +14,7 @@
   <script src="/static/beijing-map.js" defer></script>
   <script src="/static/dashboard.js?v=db-recovery" defer></script>
   <script src="/static/activity.js?v=2" defer></script>
-</head>
+<script defer src="/static/launcher.js"></script></head>
 <body class="workspace">
   <a class="skip-link" href="#main">Đến nội dung chính</a>
   <aside class="workspace-rail">
@@ -31,7 +31,7 @@
       <a href="/quan-tri" data-admin-link hidden><span aria-hidden="true">▤</span>Quản trị hệ thống</a>
     </nav>
     <div class="rail-foot">
-      <span id="account-name" class="rail-name" hidden></span>
+      <span id="lt-menu"></span><span id="account-name" class="rail-name" hidden></span>
       <a href="/docs">Forecast API ↗</a>
       <form method="post" action="/auth/logout" id="account" hidden><button type="submit">Đăng xuất</button></form>
     </div>

@@ -12,6 +12,7 @@ const da3WorkspaceProfile = (async () => {
     document.querySelectorAll("[data-account-link]").forEach(link => { link.hidden = false; });
     const result = await fetch("/api/v1/profile", { cache: "no-store", signal: AbortSignal.timeout(25000) });
     const data = result.ok ? await result.json() : null;
+    window.ltOwner=data?.site_owner===true;
     if (data?.is_admin) {
       document.querySelectorAll("[data-admin-link]").forEach(link => { link.hidden = false; });
     }
