@@ -101,3 +101,17 @@
 .admin-runs :is(th,td):nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .admin-pagination { justify-content: flex-end; }
 .account-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Reserve the launcher before its shadow stylesheet arrives. */
+.workspace-rail #lt-menu { display:inline-flex; min-height:44px; margin-bottom:6px }
+.workspace-rail { overflow-y:auto; scrollbar-width:thin }
+.workspace-nav a { font-weight:500 }
+.account-profile .account-name { min-width:0; overflow-wrap:anywhere }
+.account-profile .profile-security { min-width:0 }
+.account-profile .recent-activity { margin-top:0 }
+.account-identity[aria-busy] .account-actions { visibility:hidden }
+html { scrollbar-gutter:stable }
+@media(max-width:800px) {
+  .workspace-rail #lt-menu { width:40px; margin:0 }
+  .rail-foot { flex-wrap:wrap }
+}

@@ -29,7 +29,10 @@ async def workspace_data(request, view, search="", offset=0):
             if response.status_code == 403:
                 raise HTTPException(403, "Tài khoản không có quyền truy cập mục này.")
             response.raise_for_status()
-            return response.json()
+            result = response.json()
+            if view == "profile":
+                auth.remember_menu(user["account_id"], result.get("is_admin"), result.get("site_owner"))
+            return result
     except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(503, "Không thể tải thông tin Identity Center.") from exc
 
@@ -58,12 +61,12 @@ async def administration_data(request: Request, search: str = Query("", max_leng
 
 @router.get("/tai-khoan", include_in_schema=False)
 def profile_page(request: Request):
-    return request.app.state.auth.page("profile.html", referrer_policy="same-origin", local_avatar=True)
+    return request.app.state.auth.workspace_page(request, "profile.html")
 
 
 @router.get("/tac-gia", include_in_schema=False)
 def guide_page(request: Request):
-    return request.app.state.auth.page("author.html", referrer_policy="same-origin")
+    return request.app.state.auth.workspace_page(request, "author.html")
 
 
 @router.get("/quan-tri", include_in_schema=False)
@@ -71,7 +74,7 @@ async def administration_page(request: Request):
     profile = await workspace_data(request, "profile")
     if not profile.get("is_admin"):
         raise HTTPException(403, "Tài khoản không có quyền quản trị DA3.")
-    return request.app.state.auth.page("admin.html", referrer_policy="same-origin")
+    return await run_in_threadpool(request.app.state.auth.workspace_page, request, "admin.html")
 
 
 class PasswordUpdate(BaseModel):

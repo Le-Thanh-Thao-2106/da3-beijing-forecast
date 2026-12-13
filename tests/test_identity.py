@@ -159,11 +159,22 @@ def test_account_workspace_requires_session_and_admin_role(tmp_path):
         assert result.headers["cache-control"] == "no-store"
         page = client.get("/tai-khoan")
         assert "Hồ sơ của tôi" in page.text and "img-src 'self' data:" in page.headers["content-security-policy"]
+        assert 'data-account-link hidden' not in page.text
+        assert 'data-admin-link hidden' in page.text
+        assert 'Phiên đăng nhập Identity Center' not in page.text
         assert "Hướng dẫn sử dụng" in client.get("/tac-gia").text
         assert client.get("/quan-tri").status_code == 403
         assert client.get("/api/v1/admin").status_code == 403
         client.cookies.set("da3_session", "b" * 43)
         assert "Quản trị hệ thống" in client.get("/quan-tri").text
+        page = client.get("/tac-gia")
+        assert 'data-admin-link hidden' not in page.text
+        assert 'data-refresh-menu' not in page.text
+        # UI hints cannot grant admin access.
+        auth.remember_menu(member, True, True)
+        client.cookies.set("da3_session", "a" * 43)
+        assert client.get("/quan-tri").status_code == 403
+        client.cookies.set("da3_session", "b" * 43)
         result = client.get("/api/v1/admin", params={"search": " Tên ", "offset": 25})
         assert result.json()["experiment_count"] == 6
         assert result.headers["cache-control"] == "no-store"

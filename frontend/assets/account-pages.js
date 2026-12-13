@@ -62,14 +62,15 @@ async function showProfile() {
     if (!data?.profile) throw new Error("Không thể tải hồ sơ. Vui lòng thử lại.");
     byId("profile-name").textContent = data.profile.full_name || "Người dùng";
     byId("profile-email").textContent = data.profile.email;
-    byId("profile-role").textContent = data.is_admin ? "Quản trị viên DA3" : "Người dùng DA3";
-    byId("profile-card").hidden = false;
+    byId("profile-card").removeAttribute("aria-busy");
     status.textContent = "";
-    byId("profile-session").textContent = "Đang hoạt động";
     setupPasswordForm();
     setAvatar(data.profile);
     void loadActivity("profile-activity", "/api/v1/activity");
-  } catch (error) { status.textContent = error.message; }
+  } catch (error) {
+    byId("profile-card").removeAttribute("aria-busy");
+    status.textContent = error.message;
+  }
 }
 
 function tableRows(id, rows, empty, columns) {
@@ -292,7 +293,6 @@ function setupPasswordForm() {
         status.textContent = response.status === 204
           ? "Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới."
           : "Phiên đã hết hạn. Vui lòng đăng nhập lại.";
-        byId("profile-session").textContent = "Đã kết thúc";
         const login = byId("password-relogin");
         login.hidden = false;
         login.focus();

@@ -87,7 +87,8 @@ def create_app(store=None, service=None, consume=True, identity=None):
                 )
                 if not internal and os.getenv("DA3_KEEP_LOCAL_SESSION", "") != "true":
                     return await run_in_threadpool(auth.login_page, request)
-            if not await run_in_threadpool(auth.user, request):
+            request.state.da3_user = await run_in_threadpool(auth.user, request)
+            if not request.state.da3_user:
                 if is_page:
                     return auth.page("login.html")
                 return JSONResponse({"detail": "Vui lòng đăng nhập qua Identity Center."}, status_code=401,
@@ -144,15 +145,15 @@ def create_app(store=None, service=None, consume=True, identity=None):
             if os.getenv("DA3_KEEP_LOCAL_SESSION", "") == "true" and auth.user(request):
                 return RedirectResponse("/dashboard", status_code=303)
             return auth.login_page(request)
-        return dashboard()
+        return dashboard(request)
 
     @app.get("/dashboard", include_in_schema=False)
-    def dashboard():
-        return FileResponse(FRONTEND / "index.html")
+    def dashboard(request: Request):
+        return request.app.state.auth.workspace_page(request, "index.html")
 
     @app.get("/nghien-cuu", include_in_schema=False)
-    def research_page():
-        return FileResponse(FRONTEND / "research.html")
+    def research_page(request: Request):
+        return request.app.state.auth.workspace_page(request, "research.html")
 
     @app.get("/health")
     @app.get("/api/v1/status")

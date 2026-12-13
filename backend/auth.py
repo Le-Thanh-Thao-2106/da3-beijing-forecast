@@ -3,6 +3,7 @@ import os
 import re
 import secrets
 import time
+from threading import Lock
 from datetime import datetime
 from hashlib import sha256
 from html import escape
@@ -37,6 +38,40 @@ class Identity:
         self.enabled, self.origin, self.portal = enabled, origin, portal
         self.authority, self.secret, self.transport = authority, secret, transport
         self.secure = urlsplit(origin).scheme == "https"
+        self._menu = {}
+        self._menu_lock = Lock()
+
+    def remember_menu(self, account, admin, owner):
+        # Display flags only. Protected pages and APIs always check authorization separately.
+        with self._menu_lock:
+            if len(self._menu) >= 512:
+                self._menu.pop(next(iter(self._menu)))
+            self._menu[account] = (time.monotonic() + 90, admin is True, owner is True)
+
+    def workspace_page(self, request, file):
+        user = getattr(request.state, "da3_user", None)
+        content = (self.frontend / file).read_text(encoding="utf-8")
+        if user:
+            with self._menu_lock:
+                until, admin, owner = self._menu.get(user["account_id"], (0, False, False))
+            refresh = until <= time.monotonic()
+            attrs = ' data-member="1"'
+            if refresh:
+                attrs += ' data-refresh-menu="1"'
+            if owner and not refresh:
+                attrs += ' data-owner="1"'
+            content = content.replace('<body class="workspace"', '<body class="workspace"' + attrs, 1)
+            content = content.replace('data-account-link hidden', 'data-account-link')
+            if admin and not refresh:
+                content = content.replace('data-admin-link hidden', 'data-admin-link')
+            content = content.replace('id="account" hidden', 'id="account"')
+            content = content.replace('class="rail-name" hidden></span>',
+                                      'class="rail-name">' + escape(user["display_name"]) + '</span>')
+        avatar = "; img-src 'self' data:" if file == "profile.html" else ""
+        return HTMLResponse(content, headers={
+            "Cache-Control": "no-store", "Referrer-Policy": "same-origin",
+            "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" + avatar,
+        })
 
     @classmethod
     def from_env(cls, store, frontend):
@@ -50,6 +85,8 @@ class Identity:
         )
 
     def user(self, request):
+        if hasattr(request.state, "da3_user"):
+            return request.state.da3_user
         cookie = request.cookies.get(SESSION, "")
         if not TOKEN.fullmatch(cookie):
             return None
@@ -176,6 +213,8 @@ async def exchange(request: Request, body: Handoff):
     with auth.store.connection() as conn:
         conn.execute(auth.store.sql("DELETE FROM login_session WHERE expires_at <= ?"), (now,))
         conn.execute(auth.store.sql("INSERT INTO login_session VALUES (?, ?, ?, ?)"), (hashed(token), account, name[:160], expires))
+    if "app_admin" in profile:
+        auth.remember_menu(account, profile["app_admin"], profile.get("site_owner"))
     response = JSONResponse({"ok": True}, headers={"Cache-Control": "no-store"})
     auth.set_cookie(response, SESSION, token)
     auth.clear_cookie(response, ATTEMPT)
