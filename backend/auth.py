@@ -44,8 +44,8 @@ class Identity:
             store, frontend,
             enabled=os.getenv("DA3_AUTH_REQUIRED", "").lower() in {"1", "true", "yes"},
             origin=os.getenv("DA3_PUBLIC_ORIGIN", "http://127.0.0.1:8100").rstrip("/"),
-            portal=os.getenv("IDENTITY_CENTER_URL", "https://identity-center.onrender.com").rstrip("/"),
-            authority=os.getenv("IDENTITY_API_URL", "https://breast-cancer-da2-api.onrender.com").rstrip("/"),
+            portal=os.getenv("IDENTITY_CENTER_URL", "https://thanhthao-identity-sso.onrender.com").rstrip("/"),
+            authority=os.getenv("IDENTITY_API_URL", "https://thanhthao-identity-sso.onrender.com").rstrip("/"),
             secret=os.getenv("DA3_IDENTITY_SECRET", ""),
         )
 

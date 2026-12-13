@@ -133,7 +133,7 @@ async def mirror_activity_batch(auth, client):
 
 
 async def mirror_activity(auth):
-    if not os.environ.get("DA3_ACTIVITY_REPORT_URL", "") and auth.authority != "https://breast-cancer-da2-api.onrender.com":
+    if not os.environ.get("DA3_ACTIVITY_REPORT_URL"):
         return
     async with httpx.AsyncClient(timeout=15, transport=auth.transport) as client:
         while True:
