@@ -50,7 +50,9 @@
   close.addEventListener('click',()=>{panel.hidePopover();trigger.focus()});
   const section = add(panel,'section');
   for (const [id,name,url,path] of apps) {
-    const link = add(section,'a',{href:url});
+    const guest = location.pathname === '/guest' || new URLSearchParams(location.search).get('view') === 'guest';
+    const entry = {da1:'?view=guest', da2:'index.html?view=guest', da3:'guest', da4:'?view=guest'};
+    const link = add(section,'a',{href:guest && entry[id] ? new URL(entry[id],url).href : url});
     add(link,'span').append(icon(path,25));
     link.append(name);
     if (id===here) {

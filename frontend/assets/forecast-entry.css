@@ -122,3 +122,5 @@ body {
     .entry-signin { padding: clamp(20px, 6vw, 34px); }
     .entry-app { margin-bottom: 14px; }
 }
+
+.entry-guest{display:block;margin:.8rem auto 0;text-align:center;color:inherit;padding:.5rem;font-weight:600;text-underline-offset:.25em}

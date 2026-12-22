@@ -187,6 +187,7 @@ def create_app(store=None, service=None, consume=True, identity=None):
                 return row
         raise HTTPException(404, "No current forecast for this station")
 
+    @app.get("/guest/history/{station}", include_in_schema=False)
     @app.get("/api/v1/history/{station}")
     def history(station: str, request: Request, limit: int = Query(48, ge=1, le=168)):
         state = request.app.state
@@ -201,12 +202,13 @@ def create_app(store=None, service=None, consume=True, identity=None):
 
     @app.get("/guest", include_in_schema=False)
     def guest_page():
-        return FileResponse(FRONTEND / "guest.html")
+        return FileResponse(FRONTEND / "index.html")
 
     @app.get("/guest/snapshot", include_in_schema=False)
     def guest_snapshot(request: Request):
         return {"observations": snapshot(request)["observations"]}
 
+    @app.get("/guest/dashboard", include_in_schema=False)
     @app.get("/api/v1/dashboard")
     def snapshot(request: Request):
         state = request.app.state

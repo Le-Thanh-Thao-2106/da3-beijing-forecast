@@ -1,3 +1,4 @@
+const dashboardApi = location.pathname === "/guest" ? "/guest" : "/api/v1";
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -140,7 +141,7 @@ async function renderStation() {
   }
   const key = JSON.stringify([station, historyLimit]);
   try {
-    const { rows } = await get(`/api/v1/history/${encodeURIComponent(station)}?limit=${historyLimit}`);
+    const { rows } = await get(`${dashboardApi}/history/${encodeURIComponent(station)}?limit=${historyLimit}`);
     if (id !== renderId) return;
     historyRows = rows;
     historyResult = { key, time: snapshot.status.source_datetime };
@@ -328,7 +329,7 @@ async function renderOverviewStation() {
   status.hidden = false;
   if (overviewResult?.station !== station) $("overview-chart").hidden = true;
   try {
-    const { rows } = await get(`/api/v1/history/${encodeURIComponent(station)}?limit=24`,
+    const { rows } = await get(`${dashboardApi}/history/${encodeURIComponent(station)}?limit=24`,
       AbortSignal.any([request.signal, AbortSignal.timeout(8000)]));
     if (request !== overviewRequest) return;
     status.textContent = "Chưa có số đo trong khoảng này.";
@@ -355,7 +356,7 @@ async function update() {
   if (refreshing) return;
   refreshing = true;
   try {
-    snapshot = await get("/api/v1/dashboard");
+    snapshot = await get(dashboardApi + "/dashboard");
     const state = snapshot.status;
     const names = snapshot.observations.map((row) => row.station);
     if (names.join("|") !== [...selector.options].map((option) => option.value).join("|")) {

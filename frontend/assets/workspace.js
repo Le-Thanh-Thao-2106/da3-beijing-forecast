@@ -1,6 +1,20 @@
 // Name and navigation arrive with the authenticated HTML, before the first paint.
 const da3WorkspaceProfile = (async () => {
   const body = document.body;
+  if (location.pathname === "/guest") {
+    const name = document.getElementById("account-name");
+    name.hidden = false;
+    name.textContent = "Chế độ khách";
+    for (const link of document.querySelectorAll('.workspace-rail a[href^="/"]')) {
+      link.href = "/auth/start";
+      link.title = "Đăng nhập để sử dụng";
+    }
+    const login = document.createElement("a");
+    login.href = "/auth/start";
+    login.textContent = "Đăng nhập";
+    name.after(login);
+    return null;
+  }
   const profile = document.getElementById("profile-card");
   window.ltOwner = body.dataset.owner === "1";
   if (!body.dataset.member || (!profile && !body.dataset.refreshMenu)) return null;

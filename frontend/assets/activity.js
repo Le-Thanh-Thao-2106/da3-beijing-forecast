@@ -1,4 +1,5 @@
 (() => {
+  if (location.pathname === "/guest") return;
   const clickActions = [
     ["#station-export, #export:not([href='#'])", "download_csv"],
     ["#history-range button", "history_range"],
