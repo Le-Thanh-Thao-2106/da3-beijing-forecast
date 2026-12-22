@@ -199,6 +199,14 @@ def create_app(store=None, service=None, consume=True, identity=None):
             row["absolute_error"] = abs(actual - row["predicted"]) if actual is not None else None
         return {"station": station, "rows": rows}
 
+    @app.get("/guest", include_in_schema=False)
+    def guest_page():
+        return FileResponse(FRONTEND / "guest.html")
+
+    @app.get("/guest/snapshot", include_in_schema=False)
+    def guest_snapshot(request: Request):
+        return {"observations": snapshot(request)["observations"]}
+
     @app.get("/api/v1/dashboard")
     def snapshot(request: Request):
         state = request.app.state
