@@ -37,7 +37,7 @@ let overviewRequest;
 
 async function get(url, signal = AbortSignal.timeout(8000)) {
   const response = await fetch(url, { cache: "no-store", signal });
-  if (response.status === 401) location.reload();
+  if (response.status === 401) throw new Error("Không tải được dữ liệu với phiên hiện tại.");
   if (response.status === 503) throw new Error("Dữ liệu dự báo tạm thời không khả dụng.");
   if (!response.ok) throw new Error("Không tải được dữ liệu dự báo.");
   return response.json();
