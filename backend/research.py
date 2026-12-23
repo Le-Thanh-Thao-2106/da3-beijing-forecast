@@ -12,7 +12,7 @@ from fastapi.responses import Response
 
 from backend.schemas import BEIJING
 
-router = APIRouter(prefix="/api/v1/research", tags=["research"])
+router = APIRouter(tags=["research"])
 COMPONENTS = ("random_forest", "extra_trees", "hist_gradient_boosting")
 EXPERIMENT_MODELS = ("persistence", "random_forest", "voting", "stacking")
 

@@ -1,7 +1,8 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const api = "/api/v1/research";
+const guestResearch = location.pathname.startsWith("/guest/");
+const api = guestResearch ? "/guest/data/research" : "/api/v1/research";
 const hour = 3600000;
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 const decimal = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -34,7 +35,7 @@ async function get(path, signal) {
   const response = await fetch(path, { cache: "no-store", signal: signal ?? AbortSignal.timeout(10000) });
   if (!response.ok) {
     if (response.status === 401) {
-      location.reload();
+      if (!guestResearch) location.reload();
       throw new Error("Phiên đăng nhập đã hết hạn.");
     }
     const body = await response.json().catch(() => null);
@@ -296,7 +297,7 @@ async function showRealtime() {
   if (!station) return;
   $("realtime-caption").textContent = "Đang tải các dự báo đã đối chiếu.";
   try {
-    const payload = await get(`/api/v1/history/${encodeURIComponent(station)}?limit=168`);
+    const payload = await get(`${guestResearch ? "/guest" : "/api/v1"}/history/${encodeURIComponent(station)}?limit=168`);
     if (request !== liveMetricsRequest) return;
     const errors = payload.rows.map((row) => row.absolute_error).filter(Number.isFinite);
     const count = errors.length;
@@ -326,7 +327,7 @@ async function initialize() {
     $("replay-station").value = defaultStation;
     $("realtime-station").value = defaultStation;
     showMetrics();
-    void get("/api/v1/model").then((meta) => {
+    void get(guestResearch ? "/guest/data/model" : "/api/v1/model").then((meta) => {
       research.serving_model = meta.serving_model;
       showMetrics();
     }).catch(() => {});

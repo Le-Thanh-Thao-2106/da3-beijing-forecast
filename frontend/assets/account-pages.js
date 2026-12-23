@@ -1,3 +1,4 @@
+if (!location.pathname.startsWith("/guest/")) {
 const byId = id => document.getElementById(id);
 const date = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 });
@@ -323,4 +324,6 @@ function adminSections() {
       });
     });
   });
+}
+
 }

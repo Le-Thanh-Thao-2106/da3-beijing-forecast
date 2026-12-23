@@ -1,5 +1,5 @@
 (() => {
-  if (location.pathname === "/guest") return;
+  if (location.pathname.split("/")[1] === "guest") return;
   const clickActions = [
     ["#station-export, #export:not([href='#'])", "download_csv"],
     ["#history-range button", "history_range"],

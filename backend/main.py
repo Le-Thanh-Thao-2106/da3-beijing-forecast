@@ -61,7 +61,8 @@ def create_app(store=None, service=None, consume=True, identity=None):
     app.include_router(auth_router)
     app.include_router(workspace_router)
     app.include_router(activity_router)
-    app.include_router(research_router)
+    app.include_router(research_router, prefix="/api/v1/research")
+    app.include_router(research_router, prefix="/guest/data/research", include_in_schema=False)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, error: RequestValidationError):
@@ -162,6 +163,7 @@ def create_app(store=None, service=None, consume=True, identity=None):
         event, forecasts = current(state)
         return status(state, event, forecasts)
 
+    @app.get("/guest/data/model", include_in_schema=False)
     @app.get("/api/v1/model")
     def model(request: Request):
         metadata = request.app.state.service.metadata
@@ -203,6 +205,12 @@ def create_app(store=None, service=None, consume=True, identity=None):
     @app.get("/guest", include_in_schema=False)
     def guest_page():
         return FileResponse(FRONTEND / "index.html")
+
+    @app.get("/guest/page/{page}", include_in_schema=False)
+    def guest_workspace(page: str):
+        if page not in {"research", "profile", "author", "admin"}:
+            raise HTTPException(404)
+        return FileResponse(FRONTEND / (page + ".html"))
 
     @app.get("/guest/snapshot", include_in_schema=False)
     def guest_snapshot(request: Request):
